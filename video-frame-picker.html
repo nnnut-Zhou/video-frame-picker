@@ -134,10 +134,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .poster.annotating:not(.loaded){height:clamp(16rem,calc(100dvh - 230px),65rem)}
 .poster.annotating>#placeholder{visibility:hidden}
 #playerPanel:fullscreen .poster.annotating{position:absolute;inset:0;width:100%;height:100%;min-height:0}
-#playerPanel.is-annotating .immersive-shell>:is(.edge-trigger,.drawer){display:none}
-#playerPanel.is-annotating .immersive-timeline.is-open{pointer-events:none}
-#playerPanel:fullscreen.is-annotating #annotator{z-index:auto}
-#playerPanel:fullscreen.is-annotating .ann-toolbar{z-index:4}
+#playerPanel.is-annotating .immersive-shell>:is(.edge-trigger,.drawer,.immersive-timeline){display:none}
 #playerPanel.is-annotating .immersive-status{top:.7rem}
 #annotator{position:absolute;inset:0;z-index:1;overflow:hidden;color:var(--ink)}
 .ann-viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none}
@@ -188,7 +185,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.11</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.12</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
@@ -828,7 +825,7 @@ function setBottomOpen(on){
   immersiveTimeline.setAttribute("aria-hidden",String(!on));
   bottomEdge.setAttribute("aria-expanded",String(on));
 }
-const hasBottomSource=()=>immersive&&canSeek()&&el.poster.classList.contains("loaded");
+const hasBottomSource=()=>immersive&&!annotationRow&&canSeek()&&el.poster.classList.contains("loaded");
 const playbackStopped=()=>v.paused||v.ended;
 function syncBottomVisibility(){
   const available=hasBottomSource();
