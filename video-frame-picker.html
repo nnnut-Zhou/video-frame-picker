@@ -111,9 +111,10 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 /* Keep the click/touch target wider than the time tick. */
 .markers .frame-mark{position:absolute;top:0;transform:translateX(-50%);width:10px;height:11px;padding:0;border:0;border-radius:2px;background:transparent}
 #fullMarkers .frame-mark{width:17px;height:12px}
-.frame-mark::before{content:"";position:absolute;top:1px;left:50%;transform:translateX(-50%);width:2px;height:8px;border-radius:1px;background:var(--mint);pointer-events:none;transition:width 110ms ease-out,background-color 110ms ease-out}
+.frame-mark::before{content:"";position:absolute;top:1px;left:50%;transform:translateX(-50%);width:2px;height:8px;border-radius:1px;background:var(--mark-color,var(--mint));pointer-events:none;transition:width 110ms ease-out,background-color 110ms ease-out}
 .frame-mark:focus-visible{z-index:1;outline-offset:0}
-@media(hover:hover){.frame-mark:hover{z-index:1}.frame-mark:hover::before{width:5px;background:#fff}}
+.frame-mark.is-annotated{--mark-color:#ffc65d;--mark-hover:#ffe6a3}
+@media(hover:hover){.frame-mark:hover{z-index:1}.frame-mark:hover::before{width:5px;background:var(--mark-hover,#e0fff3)}}
 @media(prefers-reduced-motion:reduce){.frame-mark::before{transition:none}}
 .library-actions{margin:.54rem 0 0;display:flex;gap:.35rem;flex-wrap:wrap}
 .library-actions button{font-size:.78rem;padding:.35rem .47rem}
@@ -122,16 +123,28 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .immersive-shell:has(.immersive-timeline.is-open) .immersive-status{bottom:auto}
 .normal-status.shown,.immersive-status.shown{opacity:1;transform:translate(-50%,0)}
 .normal-status .notice,.immersive-status .notice{margin:0}
-#annotator{position:fixed;inset:0;margin:auto;width:calc(100vw - 1rem);height:calc(100vh - 1rem);height:calc(100dvh - 1rem);max-width:none;max-height:none;overflow:hidden;padding:0;border:1px solid #4b5e73;border-radius:11px;background:#16202a;color:var(--ink)}
-#annotator[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
-#annotator::backdrop{background:#04080cc7}
-.ann-head,.ann-options{padding:.45rem .65rem;border-bottom:1px solid #324253}
-.ann-head>div{flex:1;min-width:0}
-.ann-head h2{font-size:1.05rem;margin:0}
-.ann-options{gap:.35rem .75rem;justify-content:space-between}
+.pause-tools{position:absolute;z-index:1;top:.65rem;right:.7rem;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.3rem .6rem;width:max-content;max-width:calc(100% - 1.4rem);padding:.34rem .45rem .34rem .62rem;background:#172630ee;border:1px solid #507286;border-radius:9px;box-shadow:0 5px 15px #0006}
+#playerPanel:fullscreen .pause-tools{right:2.85rem;max-width:calc(100% - 5.7rem)}
+.pause-tools button{padding:.35rem .5rem;font-size:.85rem}
+.pause-info{line-height:1.24;text-align:right}
+.pause-info strong,.pause-info small{display:block}
+.pause-info small{font-size:.72rem}
+.poster.annotating{height:clamp(24rem,calc(100vh - 115px),65rem);height:clamp(24rem,calc(100dvh - 115px),65rem)}
+.poster.annotating>video,.poster.annotating>#placeholder{visibility:hidden}
+#playerPanel:fullscreen .poster.annotating{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+#playerPanel.is-annotating .immersive-shell>:is(.edge-trigger,.drawer,.immersive-timeline){display:none}
+#playerPanel.is-annotating .immersive-status{top:4.5rem}
+#annotator{position:absolute;inset:0;z-index:1;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;background:#121a24;color:var(--ink)}
+.ann-head{padding:.38rem .55rem;border-bottom:1px solid #324253;flex-wrap:nowrap;min-width:0;gap:.38rem .6rem}
+.ann-head>div:first-child{min-width:0;flex:1}
+.ann-head h2{font-size:.96rem;line-height:1.25;margin:0}
+.ann-head h2 span{color:var(--mint)}
+.ann-options{gap:.35rem .55rem;justify-content:flex-end}
+#annotationDone{padding:.36rem .47rem;font-size:.84rem}
 .ann-options label{display:flex;gap:.4rem;align-items:center;white-space:nowrap}
 .ann-options input{width:clamp(6rem,13vw,11rem)}
-#annotationInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#annotationInfo,#annClipSummary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem}
+#annClipSummary{color:#c1dbc9}
 .ann-zoom{gap:.3rem}
 .ann-zoom button{padding:.34rem .5rem}
 .ann-zoom button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#25413b}
@@ -150,7 +163,9 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 #annotationList{display:grid;gap:.28rem;margin-top:.35rem}
 .ann-row{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.25rem;align-items:center}
 .ann-row input,.ann-row button{font-size:.81rem;padding:.28rem .37rem}
-@media(max-width:680px){.ann-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(4.5rem,17dvh)}.ann-options{justify-content:flex-start}.ann-sidebar p{font-size:.78rem}}
+@media(max-width:850px){.ann-head{flex-wrap:wrap}.ann-head>div:first-child{order:0}.ann-options{order:2;width:100%}#annotationDone{order:1}#playerPanel.is-annotating .immersive-status{top:6.5rem}}
+@media(max-width:680px){.ann-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(4.5rem,17dvh)}.ann-options{justify-content:flex-start}.ann-sidebar p{font-size:.78rem}.pause-tools{gap:.24rem .4rem}.pause-info strong{font-size:.79rem}}
+@media(max-width:420px){#playerPanel.is-annotating .immersive-status{top:8rem}.ann-options input{padding:.27rem .36rem}.ann-options{gap:.25rem .45rem}}
 
 @media(prefers-reduced-motion:reduce){.normal-status,.immersive-status{transition:none}}
 
@@ -162,16 +177,40 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.8</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.9</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
-<div class="poster" id="poster"><video id="mainVideo" playsinline preload="auto" aria-label="本地视频预览"></video><div class="soft" id="placeholder">打开本地视频目录，或拖入视频文件<br>推荐 MP4（H.264）</div></div>
+<div class="poster" id="poster"><video id="mainVideo" playsinline preload="auto" aria-label="本地视频预览"></video><div class="soft" id="placeholder">打开本地视频目录，或拖入视频文件<br>推荐 MP4（H.264）</div>
+<aside class="pause-tools" id="pauseTools" aria-label="暂停工具" hidden>
+  <div class="pause-info"><strong>已暂停 · <span class="time" id="pauseTime">00:00.000</span></strong><small class="soft" id="pauseHint">截帧后在此画框</small></div>
+  <button class="primary" type="button" id="pauseCapture" aria-controls="annotator">截帧并标注 <kbd>S</kbd></button>
+</aside>
+<section id="annotator" aria-labelledby="annotationTitle" hidden>
+<div class="ann-head headerline"><div><h2 id="annotationTitle"><span>标注中</span> · 矩形框</h2><div id="annotationInfo" class="soft"></div><div id="annClipSummary" class="soft"></div></div>
+<div class="ann-options line">
+  <label>新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label>
+  <div class="line ann-zoom" role="group" aria-label="标注图像缩放及平移">
+    <button type="button" id="annZoomOut" aria-label="缩小" title="缩小">−</button>
+    <output id="annZoomReadout" aria-label="当前缩放比例">100%</output>
+    <button type="button" id="annZoomIn" aria-label="放大" title="放大">+</button>
+    <button type="button" id="annFit" title="将整张图片放入工作区">适应</button>
+    <button type="button" id="annActual" title="每个原图像素对应一个浏览器像素">100%</button>
+    <button type="button" id="annHand" aria-pressed="false" title="开启后拖动平移，不会画框">平移</button>
+  </div>
+</div>
+<button class="primary" id="annotationDone" type="button" title="完成后才能继续播放、跳转或切换视频">完成标注 <kbd>Esc</kbd></button></div>
+<div class="ann-grid">
+<div id="annViewport" class="ann-viewport"><svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg></div>
+<div class="ann-sidebar"><strong id="annotationCount">还没有框</strong><div id="annotationList"></div><p class="soft">拖空白区域画框，拖已有框可移动。按 Shift 可从已有框上画新框。</p><p class="soft">滚轮围绕鼠标缩放；按住空格拖动，或开启「平移」。选中画布后也可用方向键平移。完成后可继续播放、跳转或切换视频。</p></div>
+</div>
+</section>
+</div>
 <div class="controls" id="playControls">
-<div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span id="normalClipSummary" class="clip-summary">未打开视频</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>取当前帧 <kbd>S</kbd></button></div>
+<div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span id="normalClipSummary" class="clip-summary">未打开视频</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>截帧并标注 <kbd>S</kbd></button></div>
 <input type="range" id="timeline" aria-label="视频进度" min="0" max="1" value="0" step="0.001" disabled>
 <div class="markers" id="markers" aria-label="已取帧标记"></div>
-<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 取帧 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span></div>
+<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 暂停后截帧并标注 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span></div>
 </div>
 
 <div class="normal-status" id="normalStatus"><span id="notice" class="notice soft" role="status" aria-live="polite"></span></div>
@@ -182,7 +221,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
   <button type="button" class="edge-trigger bottom-edge" id="bottomEdge" aria-label="显示底部进度条" aria-controls="immersiveTimeline" aria-expanded="false"><span>进度</span></button>
   <aside class="drawer" id="optionsDrawer" inert aria-hidden="true" aria-labelledby="optionsTitle">
     <div class="drawer-head"><h2 id="optionsTitle">选项</h2><div class="line"><button type="button" id="leftPin" aria-pressed="false">固定</button><button type="button" id="leftClose" aria-label="收起左侧面板">收起</button></div></div>
-    <div class="drawer-body" id="leftSlot"><p class="drawer-help">空格 播放 / 暂停 · S 取帧 · F / Esc 退出 · ← / → 跳 1 秒</p></div>
+    <div class="drawer-body" id="leftSlot"><p class="drawer-help">空格 播放 / 暂停 · S 暂停后截帧并标注 · F / Esc 退出 · ← / → 跳 1 秒</p></div>
   </aside>
   <aside class="drawer drawer-right" id="framesDrawer" inert aria-hidden="true" aria-labelledby="framesTitle">
     <div class="drawer-head"><h2 id="framesTitle">已取帧</h2><div class="line"><button type="button" id="rightPin" aria-pressed="false">固定</button><button type="button" id="rightClose" aria-label="收起右侧面板">收起</button></div></div>
@@ -196,24 +235,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
   <div class="immersive-status" id="immersiveStatus"></div>
 </div>
 
-<dialog id="annotator" aria-labelledby="annotationTitle">
-<div class="ann-head headerline"><div><h2 id="annotationTitle">矩形标注</h2><div id="annotationInfo" class="soft"></div></div><button class="primary" id="annotationDone" type="button">完成</button></div>
-<div class="ann-options line">
-  <label>新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label>
-  <div class="line ann-zoom" role="group" aria-label="标注图像缩放及平移">
-    <button type="button" id="annZoomOut" aria-label="缩小" title="缩小">−</button>
-    <output id="annZoomReadout" aria-label="当前缩放比例">100%</output>
-    <button type="button" id="annZoomIn" aria-label="放大" title="放大">+</button>
-    <button type="button" id="annFit" title="将整张图片放入工作区">适应</button>
-    <button type="button" id="annActual" title="每个原图像素对应一个浏览器像素">100%</button>
-    <button type="button" id="annHand" aria-pressed="false" title="开启后拖动平移，不会画框">平移</button>
-  </div>
-</div>
-<div class="ann-grid">
-<div id="annViewport" class="ann-viewport"><svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg></div>
-<div class="ann-sidebar"><strong id="annotationCount">还没有框</strong><div id="annotationList"></div><p class="soft">拖空白区域画框，拖已有框可移动。按 Shift 可从已有框上画新框。</p><p class="soft">滚轮围绕鼠标缩放；按住空格拖动，或开启「平移」。选中画布后也可用方向键平移。</p></div>
-</div>
-</dialog>
+
 
 </section>
 <div class="side" id="workspaceActions">
@@ -260,6 +282,8 @@ const rows = [];
 let clips=[], clipIndex=-1, visibleClipRows=[], libraryLabel="", libraryKind="", loading=false, managing=false;
 const fullSeek = $("immersiveSeek"), fullPosition = $("immersivePosition"), seekControls = [el.timeline,fullSeek];
 let srcURL = null, loadCtrl = null, job = null, single = false, exporting = false, sum = 0, serial = 0, scrubbing = null, lastPresented = NaN;
+let lastPausedCapture=null;
+const pauseTools=$("pauseTools"), pauseTime=$("pauseTime"), pauseHint=$("pauseHint"), pauseCapture=$("pauseCapture");
 const abortError = () => new DOMException("已取消","AbortError");
 const format = (t) => {
   if(!Number.isFinite(t)||t<0) return "00:00.000";
@@ -272,6 +296,25 @@ const size = n => n >= 1024*1024 ? (n/(1024*1024)).toFixed(1)+" MiB" : (n/1024).
 const canSeek = () => !loading && !!srcURL && Number.isFinite(v.duration) && v.duration>0 && !v.error && v.readyState>=1;
 const canUse = () => canSeek()&&v.readyState>=2;
 function message(txt, err=false) { el.notice.textContent=txt; el.notice.classList.toggle("error",err); flashImmersiveStatus(); }
+function knownPausedCapture(){
+  const clip=clips[clipIndex], position=v.currentTime;
+  if(!clip?.key||v.seeking||!v.paused)return null;
+  const last=lastPausedCapture;
+  if(last?.url===srcURL&&Math.abs(last.position-position)<.0006&&rows.includes(last.row))return last.row;
+  if(!Number.isFinite(lastPresented)||Math.abs(lastPresented-position)>=.11)return null;
+  return rows.find(r=>r.key===clip.key&&r.exact&&Math.abs(r.time-lastPresented)<.0006)||null;
+}
+function paintPauseTools(){
+  pauseTools.hidden=!canUse()||!v.paused||!!annotationRow;
+  if(pauseTools.hidden)return;
+  pauseCapture.disabled=el.capture.disabled;
+  pauseTime.textContent=format(Number.isFinite(lastPresented)&&Math.abs(lastPresented-v.currentTime)<.11?lastPresented:v.currentTime);
+  const known=knownPausedCapture();
+  const caption=single?"正在保存截帧…":job?"正在批量取帧…":v.seeking?"正在定位画面…":known?(known.boxes.length?"这帧已标注":"这帧已截取"):"截帧后在此画框";
+  if(pauseHint.textContent!==caption)pauseHint.textContent=caption;
+  const button=known?"继续标注":"截帧并标注";
+  if(pauseCapture.firstChild.nodeValue!==button+" ")pauseCapture.firstChild.nodeValue=button+" ";
+}
 function ui() {
   const valid=canUse(), busy=switchBlocked();
   el.choose.disabled=busy||!el.directory.hasAttribute("webkitdirectory")||!("webkitdirectory" in el.directory);
@@ -283,17 +326,19 @@ function ui() {
   el.clearDirectory.disabled=busy||!clips.length||!rows.length;
   el.prevClip.disabled=busy||clipIndex<=0;
   el.nextClip.disabled=busy||clipIndex<0||clipIndex>=clips.length-1;
-  el.play.disabled=!valid;
-  for(const range of seekControls)range.disabled=!canSeek();
+  el.play.disabled=!valid||busy;
+  for(const range of seekControls)range.disabled=!canSeek()||busy;
+  for(const track of markerTracks)track.inert=busy;
   $("bottomEdge").disabled=!clips.length;
-  el.fullscreen.disabled=!document.fullscreenEnabled||(!valid&&!document.fullscreenElement);
-  el.capture.disabled=!valid||v.seeking||busy||rows.length>=MAX_COUNT||sum>=MAX_BYTES;
+  el.fullscreen.disabled=!document.fullscreenEnabled||(!valid&&!annotationRow&&!document.fullscreenElement);
+  el.capture.disabled=!valid||v.seeking||busy;
+  el.capture.title=v.paused?"截帧后在播放器直接框选（S）":"先暂停再截帧（S）";
   el.batch.disabled=!valid||v.seeking||busy||rows.length>=MAX_COUNT||sum>=MAX_BYTES;
   el.interval.disabled=!!job; el.quantity.disabled=!!job;
   el.download.disabled=!rows.length||busy; el.clear.disabled=!rows.length||busy;
   el.cancel.hidden=!job; el.cancel.disabled=!!job?.signal.aborted; el.progress.hidden=!job;
   el.stats.textContent="全部暂存："+rows.length+" 张"+(rows.length?" · "+size(sum):"");
-  el.empty.hidden=!!rows.length;
+  el.empty.hidden=!!rows.length;paintPauseTools();
 }
 function clock(){
   const seconds=scrubbing?Number(scrubbing.value):v.currentTime;
@@ -354,7 +399,7 @@ function doDownload(blob,name){
   setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 function remove(r) {
-  if(exporting)return;
+  if(exporting||r===annotationRow)return;
   const i=rows.indexOf(r); if(i<0)return;
   rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();namesUI();drawMarkers();updateProgressStats();ui();
 }
@@ -367,14 +412,15 @@ function elx(tag,txt,cls){
 }
 function append(captured,t,source,clip,exact){
   if(rows.length>=MAX_COUNT||sum+captured.png.size>MAX_BYTES)throw new Error("已到 240 张或 256 MiB 上限；请先保存并清空列表。");
-  const id=++serial, r={blob:captured.png,thumbUrl:URL.createObjectURL(captured.thumb),label:"",sourcePath:clip.path,stem:clip.stem,key:clip.key,baseKey:clipBaseKey(clip),time:t,exact,width:captured.width,height:captured.height,boxes:[]};
+  const id=++serial, r={id,blob:captured.png,thumbUrl:URL.createObjectURL(captured.thumb),label:"",sourcePath:clip.path,stem:clip.stem,key:clip.key,baseKey:clipBaseKey(clip),time:t,exact,width:captured.width,height:captured.height,boxes:[]};
   const item=elx("li","","item"), image=elx("img"), body=elx("div","","row-body"), label=elx("label",format(t)+(source==="batch"?" · 批量目标时间":" · 当前画面")), input=elx("input"), actual=elx("small","","soft actual"), actions=elx("div","","row-actions");
   image.src=r.thumbUrl;image.alt="取帧 "+format(t);input.id="name-"+id;label.htmlFor=input.id;input.maxLength=80;input.type="text";input.setAttribute("aria-label","给 "+format(t)+" 的图片改名");input.addEventListener("input",()=>{r.label=input.value;namesUI();});
   const save=elx("button","保存 PNG");save.type="button";save.addEventListener("click",()=>doDownload(r.blob,filenames()[rows.indexOf(r)]));
   const del=elx("button","移除","warn");del.type="button";del.addEventListener("click",()=>remove(r));
   const annotate=elx("button","框选");annotate.type="button";annotate.addEventListener("click",()=>openAnnotation(r));
   actions.append(annotate,save,del);body.append(label,elx("small",r.sourcePath,"source-name"),input,actual);item.append(image,body,actions);
-  Object.assign(r,{node:item,input,actual,annotate});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();drawMarkers();updateProgressStats();ui();
+  Object.assign(r,{node:item,input,actual,annotate,removeButton:del});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();drawMarkers();updateProgressStats();ui();
+  return r;
 }
 function pngBlob(canvas,signal){
   return new Promise((resolve,reject)=>{
@@ -439,7 +485,7 @@ function updateClipRows(previous=-1){
   }
   updateProgressStats();
 }
-const normalClipSummary=$("normalClipSummary"), scopedSummary=$("scopedSummary");
+const normalClipSummary=$("normalClipSummary"), scopedSummary=$("scopedSummary"), annClipSummary=$("annClipSummary");
 let statsScope=null;
 function countProgress(frames){
   let annotated=0;
@@ -452,6 +498,9 @@ function updateProgressStats(){
   const clipText=current ? "第 "+(clipIndex+1)+" / "+clips.length+" 段 · 本视频 "+countProgress(currentRows) :
     (clips.length?"共 "+clips.length+" 段 · 未选择视频":"未打开视频");
   normalClipSummary.textContent=el.clipNumber.textContent=clipText;
+  if(annotationRow){
+    annClipSummary.textContent=current?.key===annotationRow.key?clipText:"播放器："+clipText;
+  }
   if(!clips.length){
     statsScope=null;scopedSummary.textContent="未打开目录或视频";
     return;
@@ -481,7 +530,7 @@ function updateProgressStats(){
   const scopedRows=rows.filter(frame=>scope.keys.has(frame.key));
   scopedSummary.textContent=title+"："+(scope.pending?"正在核对已取帧…":countProgress(scopedRows)+(scope.failed?"（部分来源未能核对）":""));
 }
-function switchBlocked(){return !!job||single||exporting||managing||$("annotator").open;}
+function switchBlocked(){return !!job||single||exporting||managing||!!annotationRow;}
 function setVideoLibrary(entries,kind){
   if(switchBlocked())return;
   const all=Array.from(entries||[]);
@@ -516,22 +565,28 @@ async function sameCapture(clip,t,exact,png){
   const matches=rows.filter(r=>r.key===clip.key&&Math.abs(r.time-t)<.11);
   let bytes;
   for(const r of matches){
-    if(r.exact&&exact){if(Math.abs(r.time-t)<.0006)return true;continue;}
+    if(r.exact&&exact){if(Math.abs(r.time-t)<.0006)return r;continue;}
     if(r.blob.size!==png.size)continue;
     bytes??=new Uint8Array(await png.arrayBuffer());
     const other=new Uint8Array(await r.blob.arrayBuffer());
-    if(bytes.every((value,i)=>value===other[i]))return true;
+    if(bytes.every((value,i)=>value===other[i]))return r;
   }
-  return false;
+  return null;
 }
 const markerTracks=[$("markers"),$("fullMarkers")];
+function markAnnotationStatus(mark,r){
+  const annotated=r.boxes.length>0;
+  mark.classList.toggle("is-annotated",annotated);
+  mark.title=(annotated?"已标注":"未标注")+" · 跳到 "+format(r.time);
+  mark.setAttribute("aria-label",mark.title);
+}
 function drawMarkers(){
   const clip=clips[clipIndex], items=clip?.key&&canSeek()?rows.filter(r=>r.key===clip.key).sort((a,b)=>a.time-b.time):[];
   for(const track of markerTracks){
     const group=document.createDocumentFragment();
     items.forEach((r,i)=>{
       const mark=elx("button","","frame-mark");mark.type="button";
-      mark.title="跳到 "+format(r.time);mark.setAttribute("aria-label",mark.title);
+      mark.dataset.frameId=String(r.id);markAnnotationStatus(mark,r);
       mark.style.left=Math.max(0,Math.min(100,100*r.time/v.duration))+"%";
       mark.tabIndex=i===0?0:-1;
       mark.addEventListener("click",()=>{seekMain(r.time);showBottom(ARROW_TIMELINE_MS);});
@@ -641,12 +696,15 @@ function chooseNeighbor(delta){
   selectClip(next,!v.paused);
 }
 function seekMain(s){
-  if(!canSeek())return;
+  if(!canSeek()||switchBlocked())return;
   const target=Math.max(0,Math.min(v.duration,Number(s)));
-  if(Number.isFinite(target)){lastPresented=NaN;v.currentTime=target;clock();}
+  if(Number.isFinite(target)){
+    if(Math.abs(v.currentTime-target)>=.0006)lastPausedCapture=null;
+    lastPresented=NaN;v.currentTime=target;clock();paintPauseTools();
+  }
 }
 async function togglePlay(){
-  if(!canUse())return;
+  if(!canUse()||switchBlocked())return;
   if(v.paused){try{await v.play();}catch(e){message("无法播放该视频。",true);}}
   else v.pause();
 }
@@ -815,7 +873,7 @@ document.addEventListener("fullscreenchange",()=>{
     immersiveStatus.classList.remove("shown");$("normalStatus").classList.remove("shown");
     resetBottom();
     if(active){
-      playerPanel.focus({preventScroll:true});
+      (annotationRow?imageBox:playerPanel).focus({preventScroll:true});
       for(const m of fullSpots)m.slot.append(m.node);
       immersiveShell.hidden=false;
     } else {
@@ -830,16 +888,25 @@ document.addEventListener("fullscreenchange",()=>{
 });
 async function takeOne(){
   if(el.capture.disabled)return;
-  single=true;ui();
+  if(!v.paused){message("先暂停再截帧。",true);return;}
   const clip=clips[clipIndex], position=v.currentTime;
   const exact=Number.isFinite(lastPresented)&&Math.abs(lastPresented-position)<.11;
   const t=exact?lastPresented:position;
-  try {
-    const captured=await snapshot(v,new AbortController().signal);
-    if(await sameCapture(clip,t,exact,captured.png)){message("这一帧已取过，没有重复保存。");return;}
-    append(captured,t,"manual",clip,exact);message("截帧成功："+format(t));
-  } catch(e){message(e.message,true);}
-  finally {single=false;ui();}
+  let row=knownPausedCapture(), duplicate=!!row;
+  if(!row){
+    single=true;ui();
+    try{
+      const captured=await snapshot(v,new AbortController().signal);
+      row=await sameCapture(clip,t,exact,captured.png);
+      duplicate=!!row;
+      if(!row)row=append(captured,t,"manual",clip,exact);
+    }catch(e){message(e.message,true);}
+    finally{single=false;ui();}
+  }
+  if(!row)return;
+  lastPausedCapture={url:srcURL,position,row};
+  openAnnotation(row);
+  message(duplicate?"这一帧已取过，继续标注。":"截帧成功："+format(t)+" · 可直接标注");
 }
 async function seekWorker(worker,target,signal){
   if(signal.aborted)throw abortError();
@@ -848,6 +915,7 @@ async function seekWorker(worker,target,signal){
 }
 async function runBatch(){
   if(el.batch.disabled)return;
+  if(!v.paused){message("先暂停再批量截帧。",true);return;}
   const delta=Number(el.interval.value), count=Number(el.quantity.value);
   if(!Number.isFinite(delta)||delta<0.01||delta>86400||!Number.isInteger(count)||count<1||count>MAX_COUNT){
     message("请输入 0.01～86400 秒的间隔，以及 1～240 的整数张数。",true);return;
@@ -950,7 +1018,7 @@ function refreshAnnView(){
   if(annZoomReadout.textContent!==zoom)annZoomReadout.textContent=zoom;
 }
 function resetAnnView(fit){
-  if(!annotationRow||!editor.open)return;
+  if(!annotationRow||editor.hidden)return;
   const w=annViewport.clientWidth,h=annViewport.clientHeight;
   if(!w||!h)return;
   const scale=fit?annFitScale():1;
@@ -974,7 +1042,7 @@ function annCursor(){
   annViewport.classList.toggle("panning",annDrag?.type==="pan");
 }
 new ResizeObserver(()=>{
-  if(!annView||!editor.open)return;
+  if(!annView||editor.hidden)return;
   const w=annViewport.clientWidth,h=annViewport.clientHeight;
   if(!w||!h||(w===annView.w&&h===annView.h))return;
   if(annView.fit){resetAnnView(true);return;}
@@ -999,8 +1067,15 @@ annViewport.addEventListener("wheel",e=>{
 const svgTag=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
 const safeLabel=value=>value.trim().slice(0,80)||"object";
 function openAnnotation(r){
-  if(exporting||editor.open)return;
-  annotationRow=r;selectedBox=-1;annDrag=null;annView=null;annSpace=false;
+  if(annotationRow){
+    if(annotationRow===r)imageBox.focus({preventScroll:true});
+    else message("请先完成当前帧的标注。",true);
+    return;
+  }
+  if(switchBlocked())return;
+  if(!v.paused)v.pause();
+  scrubbing=null;annotationRow=r;selectedBox=-1;annDrag=null;annView=null;annSpace=false;
+  r.removeButton.disabled=true;
   annHand.setAttribute("aria-pressed","false");annCursor();
   annotationURL=URL.createObjectURL(r.blob);
   imageBox.setAttribute("viewBox","0 0 "+r.width+" "+r.height);
@@ -1008,12 +1083,19 @@ function openAnnotation(r){
   annImage.setAttribute("href",annotationURL);
   const info=$("annotationInfo");
   info.title=info.textContent=r.sourcePath+" · "+format(r.time)+" · "+r.width+" × "+r.height;
-  updateAnnotation();editor.showModal();resetAnnView(true);imageBox.focus({preventScroll:true});ui();
+  el.poster.classList.add("annotating");playerPanel.classList.add("is-annotating");
+  editor.hidden=false;
+  if(!immersive)el.poster.scrollIntoView({block:"nearest"});
+  updateAnnotation();resetAnnView(true);imageBox.focus({preventScroll:true});clock();ui();
 }
 function updateAnnotation(){
   if(!annotationRow)return;
   const total=annotationRow.boxes.length;
   annotationRow.annotate.textContent=total?"框选（"+total+"）":"框选";
+  for(const track of markerTracks){
+    const mark=track.querySelector('[data-frame-id="'+annotationRow.id+'"]');
+    if(mark)markAnnotationStatus(mark,annotationRow);
+  }
   updateProgressStats();
   const list=document.createDocumentFragment();
   annotationRow.boxes.forEach((b,i)=>{
@@ -1128,17 +1210,20 @@ function clearAnnSpace(){if(annSpace){annSpace=false;annCursor();}}
 document.addEventListener("keyup",e=>{if(e.code==="Space")clearAnnSpace();});
 window.addEventListener("blur",clearAnnSpace);
 imageBox.addEventListener("blur",clearAnnSpace);
-$("annotationDone").addEventListener("click",()=>editor.close());
-editor.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();editor.close();}});
-editor.addEventListener("close",()=>{
+function finishAnnotation(){
+  if(!annotationRow)return;
+  if(annDrag){
+    const {id}=annDrag;cancelAnnDrag({pointerId:id});
+    if(annViewport.hasPointerCapture(id))annViewport.releasePointerCapture(id);
+  }
+  annotationRow.removeButton.disabled=false;
   annDrag=null;annView=null;annSpace=false;annCursor();annImage.removeAttribute("href");
   if(annotationURL)URL.revokeObjectURL(annotationURL);
-  if(annotationRow?.annotate?.isConnected){
-    if(immersive)rightDrawer.revealForReturn(annotationRow.annotate);
-    else annotationRow.annotate.focus({preventScroll:true});
-  }
-  annotationRow=null;annotationURL=null;ui();
-});
+  annotationRow=null;annotationURL=null;editor.hidden=true;
+  el.poster.classList.remove("annotating");playerPanel.classList.remove("is-annotating");
+  playerPanel.focus({preventScroll:true});clock();ui();
+}
+$("annotationDone").addEventListener("click",finishAnnotation);
 function labelme(r,imagePath){
   const px=n=>Math.round(n*100)/100;
   return {version:"5.7.0",flags:{},shapes:r.boxes.map(b=>({label:b.label,points:[[px(b.x1),px(b.y1)],[px(b.x2),px(b.y2)]],group_id:null,description:"",shape_type:"rectangle",flags:{},mask:null})),imagePath,imageData:null,imageHeight:r.height,imageWidth:r.width};
@@ -1166,6 +1251,7 @@ el.play.addEventListener("click",togglePlay);
 el.fullscreen.addEventListener("click",toggleFullscreen);
 v.addEventListener("click",togglePlay);
 el.capture.addEventListener("click",takeOne);
+pauseCapture.addEventListener("click",takeOne);
 el.batch.addEventListener("click",runBatch);
 el.cancel.addEventListener("click",()=>{if(job&&!job.signal.aborted){job.abort();el.batchStatus.textContent="正在取消…";ui();}});
 el.download.addEventListener("click",exportAll);
@@ -1173,6 +1259,7 @@ el.prefix.addEventListener("input",namesUI);
 el.clear.addEventListener("click",()=>{if(confirm("清空全部已选帧？未保存的图片将丢失。")){clearRows();message("列表已清空。");}});
 for(const range of seekControls){
   range.addEventListener("input",()=>{
+    if(switchBlocked())return;
     scrubbing=range;
     if(range===fullSeek)showBottom(ARROW_TIMELINE_MS);
     seekMain(range.value);clock();
@@ -1187,15 +1274,22 @@ for(const range of seekControls){
   });
 }
 for(const type of ["timeupdate","play","pause","seeking","seeked","loadeddata","ended"]){
-  v.addEventListener(type,()=>{clock();ui();});
+  v.addEventListener(type,()=>{if(type==="play")lastPausedCapture=null;clock();ui();});
 }
 v.addEventListener("error",()=>{if(!loading&&srcURL&&v.getAttribute("src")){message("无法播放该视频。请尝试 MP4（H.264）或 WebM。",true);ui();}});
 if(typeof v.requestVideoFrameCallback==="function"){
-  const cb=(_now,meta)=>{lastPresented=meta.mediaTime;v.requestVideoFrameCallback(cb);};
+  const cb=(_now,meta)=>{lastPresented=meta.mediaTime;if(v.paused)paintPauseTools();v.requestVideoFrameCallback(cb);};
   v.requestVideoFrameCallback(cb);
 }
 document.addEventListener("keydown",e=>{
-  if(editor.open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+  if(annotationRow){
+    if(e.key==="Escape"){e.preventDefault();finishAnnotation();}
+    else if(e.key.toLowerCase()==="f"&&!e.repeat&&!(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable=true]"))){
+      e.preventDefault();toggleFullscreen();
+    }
+    return;
+  }
   if(e.key==="Escape"){
     if(document.fullscreenElement===playerPanel){e.preventDefault();toggleFullscreen();return;}
     if(job){e.preventDefault();el.cancel.click();}
