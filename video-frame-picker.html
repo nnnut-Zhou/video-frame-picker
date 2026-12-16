@@ -133,17 +133,22 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .ann-row input,.ann-row button{font-size:.81rem;padding:.28rem .37rem}
 @media(max-width:760px){.ann-grid{grid-template-columns:1fr}#annotationList{max-height:18vh}}
 @media(prefers-reduced-motion:reduce){.normal-status,.immersive-status{transition:none}}
+
+.clip-summary{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.82rem;line-height:1.35}
+.immersive-timeline .times .clip-summary{font-size:.8rem;text-align:right}
+#scopedSummary{color:var(--ink);margin:.48rem 0}
+@media(max-width:590px){#normalClipSummary{flex-basis:100%;order:3}.immersive-timeline .times{align-items:center}.immersive-timeline .times .clip-summary{font-size:.71rem}}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.6</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.7</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
 <div class="poster" id="poster"><video id="mainVideo" playsinline preload="auto" aria-label="本地视频预览"></video><div class="soft" id="placeholder">打开本地视频目录，或拖入视频文件<br>推荐 MP4（H.264）</div></div>
 <div class="controls" id="playControls">
-<div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>取当前帧 <kbd>S</kbd></button></div>
+<div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span id="normalClipSummary" class="clip-summary">未打开视频</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>取当前帧 <kbd>S</kbd></button></div>
 <input type="range" id="timeline" aria-label="视频进度" min="0" max="1" value="0" step="0.001" disabled>
 <div class="markers" id="markers" aria-label="已取帧标记"></div>
 <div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 取帧 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span></div>
@@ -165,7 +170,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
   </aside>
 
   <section class="immersive-timeline" id="immersiveTimeline" inert aria-hidden="true" aria-label="全屏播放进度">
-    <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="soft" id="clipNumber">无视频</span></div>
+    <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="clip-summary" id="clipNumber">未打开视频</span></div>
     <div class="timeline-controls"><div class="clip-nav"><button type="button" id="prevClip" aria-label="上一个视频" title="上一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14m12-13-8 6 8 6"/></svg></button><button type="button" id="nextClip" aria-label="下一个视频" title="下一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6"/></svg></button></div><div class="timeline-stack"><input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled><div class="markers" id="fullMarkers" aria-label="全屏已取帧标记"></div></div></div>
   </section>
   <div class="immersive-status" id="immersiveStatus"></div>
@@ -202,7 +207,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 <div id="batchStatus" class="soft hint" role="status">取消后，已完成的帧会保留。</div>
 </section>
 <section class="panel pad" id="exportPanel" aria-labelledby="exportTitle">
-<div class="headerline"><h2 id="exportTitle">命名与保存</h2><span id="stats" class="soft">0 张</span></div>
+<div class="headerline"><h2 id="exportTitle">命名与保存</h2><span id="stats" class="soft">全部暂存：0 张</span></div><p id="scopedSummary" class="soft">未打开目录或视频</p>
 <label class="prefix hint">默认文件名前缀<input id="prefix" type="text" maxlength="80" placeholder="按来源视频命名"></label>
 <div class="soft hint">默认用来源视频名称和编号；同名可用子目录区分。可统一设前缀，或给单张改名。</div>
 <div class="line"><button class="primary" id="download" type="button" disabled>全部保存为 ZIP</button></div>
@@ -222,7 +227,7 @@ const $ = (id) => document.getElementById(id);
 const v = $("mainVideo"), playerPanel = $("playerPanel"), el = Object.fromEntries(["choose","chooseSingle","directory","source","fileInfo","placeholder","libraryInfo","videoList","prevClip","nextClip","clipNumber","clearClip","clearDirectory","closeClip","closeDirectory","poster","play","fullscreen","position","capture","timeline","interval","quantity","batch","cancel","progress","fill","batchStatus","stats","prefix","download","notice","clear","empty","list"].map(k=>[k,$(k)]));
 const MAX_COUNT = 240, MAX_BYTES = 256*1024*1024, MAX_PIXELS = 24*1000*1000;
 const rows = [];
-let clips=[], clipIndex=-1, visibleClipRows=[], libraryLabel="", loading=false, managing=false;
+let clips=[], clipIndex=-1, visibleClipRows=[], libraryLabel="", libraryKind="", loading=false, managing=false;
 const fullSeek = $("immersiveSeek"), fullPosition = $("immersivePosition"), seekControls = [el.timeline,fullSeek];
 let srcURL = null, loadCtrl = null, job = null, single = false, exporting = false, sum = 0, serial = 0, scrubbing = null, lastPresented = NaN;
 const abortError = () => new DOMException("已取消","AbortError");
@@ -257,7 +262,7 @@ function ui() {
   el.interval.disabled=!!job; el.quantity.disabled=!!job;
   el.download.disabled=!rows.length||busy; el.clear.disabled=!rows.length||busy;
   el.cancel.hidden=!job; el.cancel.disabled=!!job?.signal.aborted; el.progress.hidden=!job;
-  el.stats.textContent=rows.length ? rows.length+" 张 · "+size(sum) : "0 张";
+  el.stats.textContent="全部暂存："+rows.length+" 张"+(rows.length?" · "+size(sum):"");
   el.empty.hidden=!!rows.length;
 }
 function clock(){
@@ -321,11 +326,11 @@ function doDownload(blob,name){
 function remove(r) {
   if(exporting)return;
   const i=rows.indexOf(r); if(i<0)return;
-  rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();namesUI();drawMarkers();ui();
+  rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();namesUI();drawMarkers();updateProgressStats();ui();
 }
 function clearRows() {
   for(const r of rows){URL.revokeObjectURL(r.thumbUrl);r.node.remove();}
-  rows.length=0;sum=0;serial=0;drawMarkers();ui();
+  rows.length=0;sum=0;serial=0;drawMarkers();updateProgressStats();ui();
 }
 function elx(tag,txt,cls){
   const x=document.createElement(tag); if(txt)x.textContent=txt;if(cls)x.className=cls;return x;
@@ -339,7 +344,7 @@ function append(captured,t,source,clip,exact){
   const del=elx("button","移除","warn");del.type="button";del.addEventListener("click",()=>remove(r));
   const annotate=elx("button","框选");annotate.type="button";annotate.addEventListener("click",()=>openAnnotation(r));
   actions.append(annotate,save,del);body.append(label,elx("small",r.sourcePath,"source-name"),input,actual);item.append(image,body,actions);
-  Object.assign(r,{node:item,input,actual,annotate});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();drawMarkers();ui();
+  Object.assign(r,{node:item,input,actual,annotate});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();drawMarkers();updateProgressStats();ui();
 }
 function pngBlob(canvas,signal){
   return new Promise((resolve,reject)=>{
@@ -402,7 +407,49 @@ function updateClipRows(previous=-1){
       row.classList.toggle("failed",clips[i]?.failed===true);
     }
   }
-  el.clipNumber.textContent=clips.length ? (clipIndex+1)+" / "+clips.length : "无视频";
+  updateProgressStats();
+}
+const normalClipSummary=$("normalClipSummary"), scopedSummary=$("scopedSummary");
+let statsScope=null;
+function countProgress(frames){
+  let annotated=0;
+  for(const frame of frames)if(frame.boxes.length>0)annotated++;
+  return frames.length+" 张截帧 · "+annotated+" 张已标注";
+}
+function updateProgressStats(){
+  const current=clips[clipIndex];
+  const currentRows=current?.key?rows.filter(frame=>frame.key===current.key):[];
+  const clipText=current ? "第 "+(clipIndex+1)+" / "+clips.length+" 段 · 本视频 "+countProgress(currentRows) :
+    (clips.length?"共 "+clips.length+" 段 · 未选择视频":"未打开视频");
+  normalClipSummary.textContent=el.clipNumber.textContent=clipText;
+  if(!clips.length){
+    statsScope=null;scopedSummary.textContent="未打开目录或视频";
+    return;
+  }
+  if(!statsScope||statsScope.clips!==clips){
+    const members=new Map();
+    for(const clip of clips){
+      const k=clipBaseKey(clip);
+      if(!members.has(k))members.set(k,[]);
+      members.get(k).push(clip);
+    }
+    statsScope={clips,members,keys:new Set(),seen:new Set(),pending:0,failed:false};
+  }
+  const scope=statsScope;
+  const candidateBases=new Set(rows.map(frame=>frame.baseKey));
+  for(const base of candidateBases)for(const clip of scope.members.get(base)||[]){
+    if(scope.seen.has(clip))continue;
+    scope.seen.add(clip);
+    if(clip.key){scope.keys.add(clip.key);continue;}
+    scope.pending++;
+    clipIdentity(clip).then(key=>scope.keys.add(key),()=>{scope.failed=true;}).finally(()=>{
+      scope.pending--;
+      if(statsScope===scope)updateProgressStats();
+    });
+  }
+  const title=libraryKind==="directory"?"当前目录":clips.length===1?"当前打开的单个视频":"当前所选视频";
+  const scopedRows=rows.filter(frame=>scope.keys.has(frame.key));
+  scopedSummary.textContent=title+"："+(scope.pending?"正在核对已取帧…":countProgress(scopedRows)+(scope.failed?"（部分来源未能核对）":""));
 }
 function switchBlocked(){return !!job||single||exporting||managing||$("annotator").open;}
 function setVideoLibrary(entries,kind){
@@ -417,6 +464,7 @@ function setVideoLibrary(entries,kind){
   if(!next.length){message("没有找到视频。已保留当前目录和截帧。",true);return;}
   clips=next;
   clipIndex=-1;
+  libraryKind=kind;
   libraryLabel=kind==="directory"?firstFolder||"所选目录":"所选视频";
   showClipRows();
   selectClip(0,false);
@@ -473,7 +521,7 @@ function discardRows(matches){
     const r=rows[i];if(!matches(r))continue;
     rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();
   }
-  namesUI();drawMarkers();ui();
+  namesUI();drawMarkers();updateProgressStats();ui();
 }
 function closeMedia(all){
   if(switchBlocked())return;
@@ -484,7 +532,7 @@ function closeMedia(all){
   v.pause();v.removeAttribute("src");v.load();
   if(srcURL)URL.revokeObjectURL(srcURL);
   srcURL=null;
-  if(all){clips=[];libraryLabel="";showClipRows();}
+  if(all){clips=[];libraryLabel="";libraryKind="";showClipRows();updateProgressStats();}
   else updateClipRows(old);
   el.poster.classList.remove("loaded");
   el.placeholder.textContent=all?"打开本地视频目录，或拖入视频文件":"当前视频已关闭，可从列表重新选择";
@@ -541,7 +589,7 @@ async function selectClip(index,autoplay=false){
     if(!canUse()||!v.videoWidth)throw new Error("浏览器无法解码这个视频。可先切换到其他视频。");
     el.poster.classList.add("loaded");for(const range of seekControls)range.max=v.duration;
     el.fileInfo.textContent=clip.relative+" · "+v.videoWidth+" × "+v.videoHeight;
-    message("已打开："+clip.relative);drawMarkers();clock();ui();
+    message("已打开："+clip.relative);drawMarkers();updateProgressStats();clock();ui();
     if(autoplay&&v.paused){
       try{await v.play();}
       catch{if(loadCtrl===controller&&!controller.signal.aborted)message("视频已加载，按空格播放。");}
@@ -874,6 +922,7 @@ function updateAnnotation(){
   if(!annotationRow)return;
   const total=annotationRow.boxes.length;
   annotationRow.annotate.textContent=total?"框选（"+total+"）":"框选";
+  updateProgressStats();
   const list=document.createDocumentFragment();
   annotationRow.boxes.forEach((b,i)=>{
     const row=elx("div","","ann-row"), name=elx("input"), del=elx("button","删除");
