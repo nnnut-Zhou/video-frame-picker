@@ -34,23 +34,70 @@
 #workspaceActions{scroll-margin-top:.65rem}
 @media(max-width:820px){.side{grid-template-columns:1fr}.poster.loaded{height:min(52vh,30rem);height:min(52dvh,30rem);min-height:10rem}}
 @media(max-width:455px){.tools-link{display:none}}
+
+/* Native fullscreen: cover the viewport with the stage, never crop the picture. */
+#playerPanel:fullscreen{display:block;position:relative;outline:none;overflow:hidden;background:#06090e}
+#playerPanel:fullscreen .poster.loaded{position:absolute;inset:0;width:100%;height:100%;min-height:0;background:#06090e}
+#playerPanel:fullscreen .poster.loaded video{object-fit:contain}
+.immersive-shell{position:absolute;inset:0;overflow:hidden;z-index:2;pointer-events:none}
+.edge-trigger{position:absolute;top:0;bottom:0;width:35px;border:0;border-radius:0;padding:0;color:transparent;background:transparent;z-index:1;pointer-events:auto}
+.edge-trigger.left-edge{left:0}.edge-trigger.right-edge{right:0}
+.edge-trigger:focus-visible{outline-offset:-3px;background:#253643c9;color:var(--mint)}
+.edge-trigger span{writing-mode:vertical-rl}
+.drawer{--offset:calc(-100% - .8rem);position:absolute;top:.48rem;bottom:.48rem;left:.48rem;z-index:2;width:min(28rem,calc(100vw - 1rem));color:var(--ink);background:#141c26f5;border:1px solid #4b5e73;border-radius:13px;box-shadow:0 15px 42px #0009;display:flex;flex-direction:column;visibility:hidden;pointer-events:none;opacity:0;transform:translateX(var(--offset));transition:transform 245ms cubic-bezier(.19,.75,.29,1),opacity 180ms ease-out,visibility 0s linear 245ms}
+.drawer.drawer-right{--offset:calc(100% + .8rem);left:auto;right:.48rem;width:min(32rem,calc(100vw - 1rem))}
+.drawer.is-open{transform:translateX(0);opacity:1;visibility:visible;pointer-events:auto;transition:transform 245ms cubic-bezier(.19,.75,.29,1),opacity 185ms ease-out,visibility 0s}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.78rem .85rem;border-bottom:1px solid #354355}
+.drawer-head h2{margin:0;font-size:1.05rem}
+.drawer-head .line{flex-wrap:nowrap;gap:.35rem}
+.drawer-head button{font-size:.84rem;padding:.35rem .55rem}
+.drawer-head button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.drawer-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:.72rem}
+.drawer-body>*+*{margin-top:.7rem}
+#playerPanel:fullscreen .drawer-body>.panel{border-radius:8px}
+#playerPanel:fullscreen .drawer-body .controls{background:#181e27;border:1px solid #303b4b;border-radius:8px;padding:.75rem}
+#playerPanel:fullscreen .drawer-body .source-toolbar{background:#181e27;border:1px solid #303b4b;border-radius:8px}
+#playerPanel:fullscreen #fileInfo{max-width:100%}
+#playerPanel:fullscreen .drawer-body #list{max-height:none}
+#playerPanel:fullscreen .drawer-body .item{grid-template-columns:82px minmax(6rem,1fr)}
+#playerPanel:fullscreen .drawer-body .item img{height:53px}
+#playerPanel:fullscreen .drawer-body .row-actions{grid-column:2;justify-content:flex-start}
+.immersive-status{position:absolute;bottom:1.25rem;left:50%;transform:translate(-50%,.35rem);z-index:3;max-width:min(38rem,calc(100vw - 2rem));width:max-content;padding:.55rem .85rem;border:1px solid #4b5e73;border-radius:9px;background:#151f2aec;box-shadow:0 8px 28px #0006;opacity:0;pointer-events:none;transition:opacity 170ms ease-out,transform 200ms ease-out}
+.immersive-status .notice{margin:0}
+.immersive-status.shown{opacity:1;transform:translate(-50%,0)}
+@media (hover:none){.edge-trigger{width:32px;top:40%;bottom:40%;background:#233443aa;color:var(--mint);border:1px solid #7fa3ae66;border-radius:6px}}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer.is-open,.immersive-status{transition:none}}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.2</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.3</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
-<section class="panel" id="playerPanel" aria-label="视频播放器">
-<div class="pad headerline"><button type="button" id="choose">打开本地视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
+<section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
+<div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" id="choose">打开本地视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
 <div class="poster" id="poster"><video id="mainVideo" playsinline preload="auto" aria-label="本地视频预览"></video><div class="soft" id="placeholder">选择或拖入视频文件<br>推荐 MP4（H.264）</div></div>
-<div class="controls">
+<div class="controls" id="playControls">
 <div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>取当前帧 <kbd>S</kbd></button></div>
 <input type="range" id="timeline" aria-label="视频进度" min="0" max="1" value="0" step="0.001" disabled>
-<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 取帧 · <kbd>F</kbd> 全屏 · Esc 退出全屏</span><span id="notice" class="notice soft" role="status" aria-live="polite"></span></div>
+<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 取帧 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span><span id="notice" class="notice soft" role="status" aria-live="polite"></span></div>
+</div>
+
+<div class="immersive-shell" id="immersiveShell" hidden>
+  <button type="button" class="edge-trigger left-edge" id="leftEdge" aria-label="显示左侧选项" aria-controls="optionsDrawer" aria-expanded="false"><span>选项</span></button>
+  <button type="button" class="edge-trigger right-edge" id="rightEdge" aria-label="显示右侧已取帧" aria-controls="framesDrawer" aria-expanded="false"><span>已取帧</span></button>
+  <aside class="drawer" id="optionsDrawer" inert aria-hidden="true" aria-labelledby="optionsTitle">
+    <div class="drawer-head"><h2 id="optionsTitle">选项</h2><div class="line"><button type="button" id="leftPin" aria-pressed="false">固定</button><button type="button" id="leftClose" aria-label="收起左侧面板">收起</button></div></div>
+    <div class="drawer-body" id="leftSlot"></div>
+  </aside>
+  <aside class="drawer drawer-right" id="framesDrawer" inert aria-hidden="true" aria-labelledby="framesTitle">
+    <div class="drawer-head"><h2 id="framesTitle">已取帧</h2><div class="line"><button type="button" id="rightPin" aria-pressed="false">固定</button><button type="button" id="rightClose" aria-label="收起右侧面板">收起</button></div></div>
+    <div class="drawer-body" id="rightSlot"></div>
+  </aside>
+  <div class="immersive-status" id="immersiveStatus"></div>
 </div>
 </section>
 <div class="side" id="workspaceActions">
-<section class="panel pad" aria-labelledby="batchTitle">
+<section class="panel pad" id="batchPanel" aria-labelledby="batchTitle">
 <div class="headerline"><h2 id="batchTitle">按间隔批量取帧</h2></div>
 <div class="soft hint">从当前播放位置开始，当前时间算第 1 张；之后每隔设定秒数取一张。</div>
 <div class="fields"><label>间隔（秒）<input id="interval" type="number" min="0.01" max="86400" step="any" value="1"></label><label>张数（含第 1 张）<input id="quantity" type="number" min="1" max="240" step="1" value="10"></label></div>
@@ -58,7 +105,7 @@
 <div class="progress" id="progress" hidden aria-hidden="true"><span id="fill"></span></div>
 <div id="batchStatus" class="soft hint" role="status">取消后，已完成的帧会保留。</div>
 </section>
-<section class="panel pad" aria-labelledby="exportTitle">
+<section class="panel pad" id="exportPanel" aria-labelledby="exportTitle">
 <div class="headerline"><h2 id="exportTitle">命名与保存</h2><span id="stats" class="soft">0 张</span></div>
 <label class="prefix hint">默认文件名前缀<input id="prefix" type="text" maxlength="80" value="frame" placeholder="frame"></label>
 <div class="soft hint">默认用「前缀_001.png」编号。可在列表里给单张改名。</div>
@@ -66,7 +113,7 @@
 </section>
 </div>
 </div>
-<section class="panel pad collection" aria-labelledby="listTitle">
+<section class="panel pad collection" id="framesPanel" aria-labelledby="listTitle">
 <div class="headerline"><h2 id="listTitle">已选帧</h2><button class="warn" id="clear" type="button" disabled>清空列表</button></div>
 <p id="empty" class="soft">取出的图片会显示在这里。可以逐张改名、保存或移除。</p>
 <ul id="list" aria-label="已选帧列表"></ul>
@@ -90,7 +137,7 @@ const format = (t) => {
 };
 const size = n => n >= 1024*1024 ? (n/(1024*1024)).toFixed(1)+" MiB" : (n/1024).toFixed(1)+" KiB";
 const canUse = () => !!srcURL && Number.isFinite(v.duration) && v.duration>0 && !v.error && v.readyState>=2;
-function message(txt, err=false) { el.notice.textContent=txt; el.notice.classList.toggle("error",err); }
+function message(txt, err=false) { el.notice.textContent=txt; el.notice.classList.toggle("error",err); flashImmersiveStatus(); }
 function ui() {
   const valid=canUse(), busy=!!job||single||exporting;
   el.choose.disabled=busy; el.source.disabled=busy;
@@ -251,8 +298,108 @@ async function toggleFullscreen(){
   try{await playerPanel.requestFullscreen();}
   catch{message("浏览器没有允许全屏；可以继续使用默认大画面。",true);}
 }
+const immersiveShell = $("immersiveShell"), immersiveStatus = $("immersiveStatus");
+let immersive = false, statusTimer = 0;
+function flashImmersiveStatus(){
+  if(!immersive)return;
+  clearTimeout(statusTimer);
+  immersiveStatus.classList.toggle("shown",!!el.notice.textContent);
+  if(el.notice.textContent)statusTimer=setTimeout(()=>immersiveStatus.classList.remove("shown"),2200);
+}
+function spot(node,slot){
+  const anchor=document.createComment("fullscreen-home");
+  node.before(anchor);
+  return {node,slot,anchor};
+}
+// Move the actual controls/list, not a second copy. Forms, image names and
+// current batch jobs keep their existing elements and state.
+const fullSpots=[
+  spot($("sourceToolbar"),$("leftSlot")),
+  spot($("playControls"),$("leftSlot")),
+  spot($("batchPanel"),$("leftSlot")),
+  spot($("exportPanel"),$("rightSlot")),
+  spot($("framesPanel"),$("rightSlot")),
+  spot(el.notice,immersiveStatus)
+];
+function setupDrawer(edgeId,panelId,pinId,closeId){
+  const edge=$(edgeId), panel=$(panelId), pin=$(pinId), close=$(closeId);
+  let open=false, pinned=false, timer=0, lastPointer="", blockUntil=0;
+  function setOpen(on){
+    clearTimeout(timer);
+    open=on;
+    panel.inert=!on;
+    panel.classList.toggle("is-open",on);
+    panel.setAttribute("aria-hidden",String(!on));
+    edge.setAttribute("aria-expanded",String(on));
+  }
+  function setPinned(on){
+    pinned=on;
+    pin.setAttribute("aria-pressed",String(on));
+    pin.textContent=on?"取消固定":"固定";
+  }
+  function scheduleClose(){
+    clearTimeout(timer);
+    if(!open||pinned)return;
+    timer=setTimeout(()=>{
+      const focused=panel.contains(document.activeElement);
+      if(!pinned&&!focused&&!panel.matches(":hover")&&!edge.matches(":hover"))setOpen(false);
+    },215);
+  }
+  function release(returnFocus){
+    setPinned(false);
+    if(panel.contains(document.activeElement)) {
+      (returnFocus?edge:playerPanel).focus({preventScroll:true});
+    }
+    // After explicit close, the pointer may be over the underlying edge.
+    blockUntil=performance.now()+300;
+    setOpen(false);
+  }
+  edge.addEventListener("pointerenter",e=>{
+    if(immersive&&e.pointerType!=="touch"&&performance.now()>=blockUntil)setOpen(true);
+  });
+  edge.addEventListener("pointerleave",scheduleClose);
+  panel.addEventListener("pointerenter",()=>clearTimeout(timer));
+  panel.addEventListener("pointerleave",scheduleClose);
+  panel.addEventListener("focusin",()=>clearTimeout(timer));
+  panel.addEventListener("focusout",scheduleClose);
+  edge.addEventListener("pointerdown",e=>{lastPointer=e.pointerType;});
+  edge.addEventListener("click",e=>{
+    if(!immersive)return;
+    setOpen(true);
+    if(e.detail===0||lastPointer==="touch")pin.focus({preventScroll:true});
+  });
+  pin.addEventListener("click",e=>{
+    setPinned(!pinned);
+    if(!pinned&&e.detail>0)pin.blur();
+    scheduleClose();
+  });
+  close.addEventListener("click",e=>release(e.detail===0));
+  return {
+    toggleKeyboard(){
+      if(open){release(true);return;}
+      setOpen(true);pin.focus({preventScroll:true});
+    },
+    reset(){blockUntil=0;setPinned(false);setOpen(false);}
+  };
+}
+const leftDrawer=setupDrawer("leftEdge","optionsDrawer","leftPin","leftClose");
+const rightDrawer=setupDrawer("rightEdge","framesDrawer","rightPin","rightClose");
 document.addEventListener("fullscreenchange",()=>{
   const active=document.fullscreenElement===playerPanel;
+  if(active!==immersive){
+    immersive=active;
+    clearTimeout(statusTimer);
+    immersiveStatus.classList.remove("shown");
+    if(active){
+      playerPanel.focus({preventScroll:true});
+      for(const m of fullSpots)m.slot.append(m.node);
+      immersiveShell.hidden=false;
+    } else {
+      for(const m of fullSpots)m.anchor.after(m.node);
+      immersiveShell.hidden=true;
+      leftDrawer.reset();rightDrawer.reset();
+    }
+  }
   el.fullscreen.textContent=active?"退出全屏":"全屏";
   el.fullscreen.setAttribute("aria-pressed",String(active));
   ui();
@@ -380,7 +527,7 @@ if(typeof v.requestVideoFrameCallback==="function"){
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
   if(e.key==="Escape"){
-    if(document.fullscreenElement)return;
+    if(document.fullscreenElement===playerPanel){e.preventDefault();toggleFullscreen();return;}
     if(job){e.preventDefault();el.cancel.click();}
     return;
   }
@@ -394,6 +541,10 @@ document.addEventListener("keydown",e=>{
   }
   else if(e.key.toLowerCase()==="s"){e.preventDefault();if(!e.repeat)takeOne();}
   else if(e.key.toLowerCase()==="f"){e.preventDefault();if(!e.repeat)toggleFullscreen();}
+  else if(immersive&&(e.key.toLowerCase()==="l"||e.key.toLowerCase()==="r")){
+    e.preventDefault();
+    if(!e.repeat)(e.key.toLowerCase()==="l"?leftDrawer:rightDrawer).toggleKeyboard();
+  }
   else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();seekMain(v.currentTime+(e.key==="ArrowRight"?1:-1));}
 });
 ui();
