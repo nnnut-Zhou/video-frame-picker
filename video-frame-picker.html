@@ -100,11 +100,44 @@
 .immersive-timeline input{height:1.65rem}
 .immersive-shell:has(.immersive-timeline.is-open) .immersive-status{bottom:5.5rem}
 @media(max-width:455px){.timeline-controls{gap:.23rem}.timeline-controls button{padding:.22rem .24rem;font-size:.69rem}.immersive-timeline{width:calc(100vw - 4.4rem)}}
+
+body:has(#playerPanel:fullscreen) #batchPanel{display:none}
+.clip-nav{display:flex;gap:.3rem}
+.clip-nav button{display:grid;place-items:center;width:2.24rem;padding:.37rem .28rem}
+.clip-nav svg{width:1.04rem;height:1.04rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.timeline-controls{grid-template-columns:auto minmax(0,1fr)}
+.timeline-stack{min-width:0;display:grid}
+.markers{position:relative;min-height:12px;margin:0 .48rem .12rem}
+.frame-mark{position:absolute;top:0;transform:translateX(-50%);width:10px;height:11px;padding:0;border-radius:2px;border:1px solid #031815;background:#8cf5cc}
+.frame-mark:hover,.frame-mark:focus-visible{z-index:1;background:#fff}
+.library-actions{margin:.54rem 0 0;display:flex;gap:.35rem;flex-wrap:wrap}
+.library-actions button{font-size:.78rem;padding:.35rem .47rem}
+.normal-status,.immersive-status{position:absolute;top:.8rem;bottom:auto;left:50%;width:max-content;max-width:min(41rem,calc(100vw - 1.7rem));height:max-content;margin:0;transform:translate(-50%,-.42rem);padding:.5rem .8rem;z-index:5;opacity:0;pointer-events:none;border:1px solid #52796e;background:#142c28f5;border-radius:9px;box-shadow:0 7px 26px #0007;transition:opacity 155ms ease-out,transform 190ms ease-out}
+.normal-status{position:fixed}
+.immersive-shell:has(.immersive-timeline.is-open) .immersive-status{bottom:auto}
+.normal-status.shown,.immersive-status.shown{opacity:1;transform:translate(-50%,0)}
+.normal-status .notice,.immersive-status .notice{margin:0}
+#annotator{width:min(1060px,95vw);max-height:92vh;max-height:92dvh;padding:0;border:1px solid #4b5e73;border-radius:13px;background:#16202a;color:var(--ink)}
+#annotator::backdrop{background:#04080cc7}
+.ann-head,.ann-options{padding:.65rem .9rem;border-bottom:1px solid #324253}
+.ann-head h2{font-size:1.05rem;margin:0}
+.ann-options label{display:flex;gap:.4rem;align-items:center}
+#annotationInfo{overflow-wrap:anywhere}
+.ann-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(13rem,25%);gap:.8rem;padding:.75rem}
+#annotationCanvas{display:block;width:100%;max-height:64vh;max-height:64dvh;min-height:5rem;touch-action:none;background:#080b10;border-radius:6px;cursor:crosshair;user-select:none}
+.ann-box{fill:#8ef0ad2b;stroke:#95ffd0;stroke-width:2;vector-effect:non-scaling-stroke;cursor:move}
+.ann-box.selected{fill:#f9c65c33;stroke:#ffd26e}
+.ann-box.drafting{fill:#84cff933;stroke:#84cff9;pointer-events:none}
+#annotationList{display:grid;gap:.28rem;max-height:54vh;overflow:auto;margin-top:.35rem}
+.ann-row{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.25rem;align-items:center}
+.ann-row input,.ann-row button{font-size:.81rem;padding:.28rem .37rem}
+@media(max-width:760px){.ann-grid{grid-template-columns:1fr}#annotationList{max-height:18vh}}
+@media(prefers-reduced-motion:reduce){.normal-status,.immersive-status{transition:none}}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.5</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.6</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
@@ -112,9 +145,11 @@
 <div class="controls" id="playControls">
 <div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>取当前帧 <kbd>S</kbd></button></div>
 <input type="range" id="timeline" aria-label="视频进度" min="0" max="1" value="0" step="0.001" disabled>
-<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 取帧 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span><span id="notice" class="notice soft" role="status" aria-live="polite"></span></div>
+<div class="markers" id="markers" aria-label="已取帧标记"></div>
+<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 取帧 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span></div>
 </div>
 
+<div class="normal-status" id="normalStatus"><span id="notice" class="notice soft" role="status" aria-live="polite"></span></div>
 <div class="immersive-shell" id="immersiveShell" hidden>
   <button type="button" class="edge-trigger left-edge" id="leftEdge" aria-label="显示左侧选项" aria-controls="optionsDrawer" aria-expanded="false"><span>选项</span></button>
   <button type="button" class="edge-trigger right-edge" id="rightEdge" aria-label="显示右侧已取帧" aria-controls="framesDrawer" aria-expanded="false"><span>已取帧</span></button>
@@ -131,16 +166,32 @@
 
   <section class="immersive-timeline" id="immersiveTimeline" inert aria-hidden="true" aria-label="全屏播放进度">
     <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="soft" id="clipNumber">无视频</span></div>
-    <div class="timeline-controls"><button type="button" id="prevClip" aria-label="上一个视频" disabled>上一个</button><input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled><button type="button" id="nextClip" aria-label="下一个视频" disabled>下一个</button></div>
+    <div class="timeline-controls"><div class="clip-nav"><button type="button" id="prevClip" aria-label="上一个视频" title="上一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14m12-13-8 6 8 6"/></svg></button><button type="button" id="nextClip" aria-label="下一个视频" title="下一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6"/></svg></button></div><div class="timeline-stack"><input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled><div class="markers" id="fullMarkers" aria-label="全屏已取帧标记"></div></div></div>
   </section>
   <div class="immersive-status" id="immersiveStatus"></div>
 </div>
+
+<dialog id="annotator" aria-labelledby="annotationTitle">
+<div class="ann-head headerline"><div><h2 id="annotationTitle">矩形标注</h2><div id="annotationInfo" class="soft"></div></div><button class="primary" id="annotationDone" type="button">完成</button></div>
+<div class="ann-options line"><label>新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label><span class="soft">拖动空白区域画框；拖动已有框可移动。按 Shift 可在已有框上画新框。</span></div>
+<div class="ann-grid">
+<svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg>
+<div><strong id="annotationCount">还没有框</strong><div id="annotationList"></div><p class="soft">编辑右侧标签即可改名。全部保存为 ZIP 时，带标注的 PNG 会与 LabelMe JSON 配对。</p></div>
+</div>
+</dialog>
+
 </section>
 <div class="side" id="workspaceActions">
 <section class="panel pad" id="libraryPanel" aria-labelledby="libraryTitle">
 <div class="headerline"><h2 id="libraryTitle">视频列表</h2></div>
 <div class="soft hint" id="libraryInfo">尚未选择视频目录</div>
 <ul class="library-list" id="videoList" aria-label="目录下的视频" hidden></ul>
+<div class="library-actions">
+<button class="warn" type="button" id="clearClip" disabled>清空当前视频截帧</button>
+<button class="warn" type="button" id="clearDirectory" disabled>清空当前目录截帧</button>
+<button type="button" id="closeClip" disabled>关闭当前视频</button>
+<button type="button" id="closeDirectory" disabled>关闭目录</button>
+</div>
 </section>
 <section class="panel pad" id="batchPanel" aria-labelledby="batchTitle">
 <div class="headerline"><h2 id="batchTitle">按间隔批量取帧</h2></div>
@@ -168,10 +219,10 @@
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
-const v = $("mainVideo"), playerPanel = $("playerPanel"), el = Object.fromEntries(["choose","chooseSingle","directory","source","fileInfo","placeholder","libraryInfo","videoList","prevClip","nextClip","clipNumber","poster","play","fullscreen","position","capture","timeline","interval","quantity","batch","cancel","progress","fill","batchStatus","stats","prefix","download","notice","clear","empty","list"].map(k=>[k,$(k)]));
+const v = $("mainVideo"), playerPanel = $("playerPanel"), el = Object.fromEntries(["choose","chooseSingle","directory","source","fileInfo","placeholder","libraryInfo","videoList","prevClip","nextClip","clipNumber","clearClip","clearDirectory","closeClip","closeDirectory","poster","play","fullscreen","position","capture","timeline","interval","quantity","batch","cancel","progress","fill","batchStatus","stats","prefix","download","notice","clear","empty","list"].map(k=>[k,$(k)]));
 const MAX_COUNT = 240, MAX_BYTES = 256*1024*1024, MAX_PIXELS = 24*1000*1000;
 const rows = [];
-let clips=[], clipIndex=-1, visibleClipRows=[], libraryLabel="", loading=false;
+let clips=[], clipIndex=-1, visibleClipRows=[], libraryLabel="", loading=false, managing=false;
 const fullSeek = $("immersiveSeek"), fullPosition = $("immersivePosition"), seekControls = [el.timeline,fullSeek];
 let srcURL = null, loadCtrl = null, job = null, single = false, exporting = false, sum = 0, serial = 0, scrubbing = null, lastPresented = NaN;
 const abortError = () => new DOMException("已取消","AbortError");
@@ -187,10 +238,14 @@ const canSeek = () => !loading && !!srcURL && Number.isFinite(v.duration) && v.d
 const canUse = () => canSeek()&&v.readyState>=2;
 function message(txt, err=false) { el.notice.textContent=txt; el.notice.classList.toggle("error",err); flashImmersiveStatus(); }
 function ui() {
-  const valid=canUse(), busy=!!job||single||exporting;
+  const valid=canUse(), busy=switchBlocked();
   el.choose.disabled=busy||!el.directory.hasAttribute("webkitdirectory")||!("webkitdirectory" in el.directory);
   el.chooseSingle.disabled=busy;el.source.disabled=busy;el.directory.disabled=busy;
   el.videoList.inert=busy;
+  el.closeClip.disabled=busy||clipIndex<0;
+  el.closeDirectory.disabled=busy||!clips.length;
+  el.clearClip.disabled=busy||clipIndex<0||!rows.length;
+  el.clearDirectory.disabled=busy||!clips.length||!rows.length;
   el.prevClip.disabled=busy||clipIndex<=0;
   el.nextClip.disabled=busy||clipIndex<0||clipIndex>=clips.length-1;
   el.play.disabled=!valid;
@@ -266,24 +321,25 @@ function doDownload(blob,name){
 function remove(r) {
   if(exporting)return;
   const i=rows.indexOf(r); if(i<0)return;
-  rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();namesUI();ui();
+  rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();namesUI();drawMarkers();ui();
 }
 function clearRows() {
   for(const r of rows){URL.revokeObjectURL(r.thumbUrl);r.node.remove();}
-  rows.length=0;sum=0;serial=0;ui();
+  rows.length=0;sum=0;serial=0;drawMarkers();ui();
 }
 function elx(tag,txt,cls){
   const x=document.createElement(tag); if(txt)x.textContent=txt;if(cls)x.className=cls;return x;
 }
-function append(captured,t,source,clip){
+function append(captured,t,source,clip,exact){
   if(rows.length>=MAX_COUNT||sum+captured.png.size>MAX_BYTES)throw new Error("已到 240 张或 256 MiB 上限；请先保存并清空列表。");
-  const id=++serial, r={blob:captured.png,thumbUrl:URL.createObjectURL(captured.thumb),label:"",sourcePath:clip.path,stem:clip.stem};
+  const id=++serial, r={blob:captured.png,thumbUrl:URL.createObjectURL(captured.thumb),label:"",sourcePath:clip.path,stem:clip.stem,key:clip.key,baseKey:clipBaseKey(clip),time:t,exact,width:captured.width,height:captured.height,boxes:[]};
   const item=elx("li","","item"), image=elx("img"), body=elx("div","","row-body"), label=elx("label",format(t)+(source==="batch"?" · 批量目标时间":" · 当前画面")), input=elx("input"), actual=elx("small","","soft actual"), actions=elx("div","","row-actions");
   image.src=r.thumbUrl;image.alt="取帧 "+format(t);input.id="name-"+id;label.htmlFor=input.id;input.maxLength=80;input.type="text";input.setAttribute("aria-label","给 "+format(t)+" 的图片改名");input.addEventListener("input",()=>{r.label=input.value;namesUI();});
   const save=elx("button","保存 PNG");save.type="button";save.addEventListener("click",()=>doDownload(r.blob,filenames()[rows.indexOf(r)]));
   const del=elx("button","移除","warn");del.type="button";del.addEventListener("click",()=>remove(r));
-  actions.append(save,del);body.append(label,elx("small",r.sourcePath,"source-name"),input,actual);item.append(image,body,actions);
-  Object.assign(r,{node:item,input,actual});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();ui();
+  const annotate=elx("button","框选");annotate.type="button";annotate.addEventListener("click",()=>openAnnotation(r));
+  actions.append(annotate,save,del);body.append(label,elx("small",r.sourcePath,"source-name"),input,actual);item.append(image,body,actions);
+  Object.assign(r,{node:item,input,actual,annotate});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();drawMarkers();ui();
 }
 function pngBlob(canvas,signal){
   return new Promise((resolve,reject)=>{
@@ -311,7 +367,7 @@ async function snapshot(media,signal){
     ctx.drawImage(media,0,0,w,h);
     short.drawImage(cv,0,0,th.width,th.height);
     const [png,thumb]=await Promise.all([pngBlob(cv,signal),pngBlob(th,signal)]);
-    return {png,thumb};
+    return {png,thumb,width:w,height:h};
   } finally {cv.width=cv.height=th.width=th.height=1;}
 }
 const videoNaming = new Intl.Collator("zh-CN",{numeric:true,sensitivity:"base"});
@@ -348,7 +404,7 @@ function updateClipRows(previous=-1){
   }
   el.clipNumber.textContent=clips.length ? (clipIndex+1)+" / "+clips.length : "无视频";
 }
-function switchBlocked(){return !!job||single||exporting;}
+function switchBlocked(){return !!job||single||exporting||managing||$("annotator").open;}
 function setVideoLibrary(entries,kind){
   if(switchBlocked())return;
   const all=Array.from(entries||[]);
@@ -364,6 +420,99 @@ function setVideoLibrary(entries,kind){
   libraryLabel=kind==="directory"?firstFolder||"所选目录":"所选视频";
   showClipRows();
   selectClip(0,false);
+}
+const clipBaseKey=clip=>JSON.stringify([clip.path,clip.file.size,clip.file.lastModified]);
+function clipIdentity(clip){
+  if(!clip.keyJob)clip.keyJob=(async()=>{
+    const f=clip.file,length=Math.min(65536,f.size);
+    const offsets=[0,Math.max(0,Math.floor((f.size-length)/2)),Math.max(0,f.size-length)];
+    const samples=await Promise.all(offsets.map(n=>f.slice(n,n+length).arrayBuffer()));
+    const bytes=new Uint8Array(samples.reduce((n,a)=>n+a.byteLength,0));
+    let now=0;for(const part of samples){bytes.set(new Uint8Array(part),now);now+=part.byteLength;}
+    const digest=crypto?.subtle ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("") : String(crc32(bytes));
+    return JSON.stringify([clipBaseKey(clip),digest]);
+  })().catch(e=>{clip.keyJob=null;throw e;});
+  return clip.keyJob;
+}
+async function sameCapture(clip,t,exact,png){
+  const matches=rows.filter(r=>r.key===clip.key&&Math.abs(r.time-t)<.11);
+  let bytes;
+  for(const r of matches){
+    if(r.exact&&exact){if(Math.abs(r.time-t)<.0006)return true;continue;}
+    if(r.blob.size!==png.size)continue;
+    bytes??=new Uint8Array(await png.arrayBuffer());
+    const other=new Uint8Array(await r.blob.arrayBuffer());
+    if(bytes.every((value,i)=>value===other[i]))return true;
+  }
+  return false;
+}
+const markerTracks=[$("markers"),$("fullMarkers")];
+function drawMarkers(){
+  const clip=clips[clipIndex], items=clip?.key&&canSeek()?rows.filter(r=>r.key===clip.key).sort((a,b)=>a.time-b.time):[];
+  for(const track of markerTracks){
+    const group=document.createDocumentFragment();
+    items.forEach((r,i)=>{
+      const mark=elx("button","","frame-mark");mark.type="button";
+      mark.title="跳到 "+format(r.time);mark.setAttribute("aria-label",mark.title);
+      mark.style.left=Math.max(.7,Math.min(99.3,100*r.time/v.duration))+"%";
+      mark.tabIndex=i===0?0:-1;
+      mark.addEventListener("click",()=>{seekMain(r.time);showBottom(ARROW_TIMELINE_MS);});
+      mark.addEventListener("keydown",e=>{
+        if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+        e.preventDefault();e.stopPropagation();
+        const dest=e.key==="ArrowLeft"?mark.previousElementSibling:mark.nextElementSibling;
+        if(dest){mark.tabIndex=-1;dest.tabIndex=0;dest.focus();}
+      });
+      group.append(mark);
+    });
+    track.replaceChildren(group);
+  }
+}
+function discardRows(matches){
+  for(let i=rows.length-1;i>=0;i--){
+    const r=rows[i];if(!matches(r))continue;
+    rows.splice(i,1);sum-=r.blob.size;URL.revokeObjectURL(r.thumbUrl);r.node.remove();
+  }
+  namesUI();drawMarkers();ui();
+}
+function closeMedia(all){
+  if(switchBlocked())return;
+  const old=clipIndex;
+  if(loadCtrl)loadCtrl.abort();
+  loadCtrl=null;
+  loading=false;clipIndex=-1;scrubbing=null;lastPresented=NaN;
+  v.pause();v.removeAttribute("src");v.load();
+  if(srcURL)URL.revokeObjectURL(srcURL);
+  srcURL=null;
+  if(all){clips=[];libraryLabel="";showClipRows();}
+  else updateClipRows(old);
+  el.poster.classList.remove("loaded");
+  el.placeholder.textContent=all?"打开本地视频目录，或拖入视频文件":"当前视频已关闭，可从列表重新选择";
+  el.fileInfo.textContent="尚未打开视频";
+  resetBottom();drawMarkers();clock();ui();
+  message(all?"已关闭目录，截帧和标注保留。":"已关闭当前视频，截帧和标注保留。");
+}
+async function clearScoped(directory){
+  if(switchBlocked())return;
+  const clip=clips[clipIndex];
+  if(directory?!clips.length:!clip)return;
+  managing=true;ui();
+  try{
+    let keys;
+    if(directory){
+      const existing=new Set(rows.map(r=>r.baseKey));
+      keys=new Set(await Promise.all(clips.filter(c=>existing.has(clipBaseKey(c))).map(clipIdentity)));
+    } else keys=new Set([await clipIdentity(clip)]);
+    const affected=rows.filter(r=>keys.has(r.key));
+    const n=affected.length;
+    if(!n){message("此范围内没有截帧。");return;}
+    const target=directory?"当前目录或所选视频列表":"当前视频";
+    const annotated=affected.filter(r=>r.boxes.length).length;
+    if(confirm("确定清空"+target+"的 "+n+" 张截帧"+(annotated?"（其中 "+annotated+" 张有标注，框也会移除）":"")+"？不会删除磁盘文件。")){
+      discardRows(r=>keys.has(r.key));message("已清空"+target+"的 "+n+" 张截帧。");
+    }
+  }catch(e){message("清空前未能核对视频来源："+e.message,true);}
+  finally{managing=false;ui();}
 }
 async function selectClip(index,autoplay=false){
   if(switchBlocked()||index<0||index>=clips.length||!Number.isInteger(index))return;
@@ -384,15 +533,15 @@ async function selectClip(index,autoplay=false){
   el.placeholder.textContent="正在打开："+clip.relative;
   el.fileInfo.textContent="正在打开："+clip.relative;
   el.batchStatus.textContent="取消后，已完成的帧会保留。";
-  message("");clock();ui();
+  message("");drawMarkers();clock();ui();
   try{
-    await waitMedia(v,"loadeddata",()=>v.readyState>=2,controller.signal,()=>{v.src=srcURL;v.load();});
+    const [,key]=await Promise.all([waitMedia(v,"loadeddata",()=>v.readyState>=2,controller.signal,()=>{v.src=srcURL;v.load();}),clipIdentity(clip)]);
     if(controller.signal.aborted||loadCtrl!==controller)return;
-    loading=false;
+    loading=false;clip.key=key;
     if(!canUse()||!v.videoWidth)throw new Error("浏览器无法解码这个视频。可先切换到其他视频。");
     el.poster.classList.add("loaded");for(const range of seekControls)range.max=v.duration;
     el.fileInfo.textContent=clip.relative+" · "+v.videoWidth+" × "+v.videoHeight;
-    message("已打开："+clip.relative);clock();ui();
+    message("已打开："+clip.relative);drawMarkers();clock();ui();
     if(autoplay&&v.paused){
       try{await v.play();}
       catch{if(loadCtrl===controller&&!controller.signal.aborted)message("视频已加载，按空格播放。");}
@@ -435,10 +584,11 @@ async function toggleFullscreen(){
 const immersiveShell = $("immersiveShell"), immersiveStatus = $("immersiveStatus");
 let immersive = false, statusTimer = 0;
 function flashImmersiveStatus(){
-  if(!immersive)return;
   clearTimeout(statusTimer);
-  immersiveStatus.classList.toggle("shown",!!el.notice.textContent);
-  if(el.notice.textContent)statusTimer=setTimeout(()=>immersiveStatus.classList.remove("shown"),2200);
+  const show=immersive?immersiveStatus:$("normalStatus");
+  (immersive?$("normalStatus"):immersiveStatus).classList.remove("shown");
+  show.classList.toggle("shown",!!el.notice.textContent);
+  if(el.notice.textContent)statusTimer=setTimeout(()=>show.classList.remove("shown"),1950);
 }
 function spot(node,slot){
   const anchor=document.createComment("fullscreen-home");
@@ -450,7 +600,6 @@ function spot(node,slot){
 const fullSpots=[
   spot($("sourceToolbar"),$("leftSlot")),
   spot($("libraryPanel"),$("leftSlot")),
-  spot($("batchPanel"),$("leftSlot")),
   spot($("exportPanel"),$("rightSlot")),
   spot($("framesPanel"),$("rightSlot")),
   spot(el.notice,immersiveStatus)
@@ -513,6 +662,7 @@ function setupDrawer(edgeId,panelId,pinId,closeId){
       if(open){release(true);return;}
       setOpen(true);pin.focus({preventScroll:true});
     },
+    revealForReturn(target){setOpen(true);target.focus({preventScroll:true});},
     reset(){blockUntil=0;setPinned(false);setOpen(false);}
   };
 }
@@ -584,7 +734,7 @@ document.addEventListener("fullscreenchange",()=>{
   if(active!==immersive){
     immersive=active;
     clearTimeout(statusTimer);
-    immersiveStatus.classList.remove("shown");
+    immersiveStatus.classList.remove("shown");$("normalStatus").classList.remove("shown");
     resetBottom();
     if(active){
       playerPanel.focus({preventScroll:true});
@@ -604,10 +754,12 @@ async function takeOne(){
   if(el.capture.disabled)return;
   single=true;ui();
   const clip=clips[clipIndex], position=v.currentTime;
-  const t=Number.isFinite(lastPresented)&&Math.abs(lastPresented-position)<0.8 ? lastPresented : position;
+  const exact=Number.isFinite(lastPresented)&&Math.abs(lastPresented-position)<.11;
+  const t=exact?lastPresented:position;
   try {
     const captured=await snapshot(v,new AbortController().signal);
-    append(captured,t,"manual",clip);message("已取当前帧："+format(t));
+    if(await sameCapture(clip,t,exact,captured.png)){message("这一帧已取过，没有重复保存。");return;}
+    append(captured,t,"manual",clip,exact);message("截帧成功："+format(t));
   } catch(e){message(e.message,true);}
   finally {single=false;ui();}
 }
@@ -629,7 +781,7 @@ async function runBatch(){
   if(!targets.length){message("已经到视频结尾，请向前拖一点再开始。",true);return;}
   el.fill.style.width="0%";
   const ctrl=new AbortController();job=ctrl;ui();message("");
-  let grabbed=0;
+  let grabbed=0, duplicates=0, checked=0;
   const worker=document.createElement("video");
   worker.preload="auto";worker.muted=true;worker.playsInline=true;
   el.batchStatus.textContent="正在准备 · 从 "+format(start)+" 开始";
@@ -637,16 +789,20 @@ async function runBatch(){
     await waitMedia(worker,"loadeddata",()=>worker.readyState>=2,ctrl.signal,()=>{worker.src=workerURL;worker.load();});
     for(const t of targets){
       if(ctrl.signal.aborted)throw abortError();
-      el.batchStatus.textContent="正在取第 "+(grabbed+1)+" / "+targets.length+" 张 · "+format(t);
+      el.batchStatus.textContent="正在取第 "+(checked+1)+" / "+targets.length+" 张 · "+format(t);
       await waitPaint();
       await seekWorker(worker,t,ctrl.signal);
       const captured=await snapshot(worker,ctrl.signal);
       if(ctrl.signal.aborted)throw abortError();
-      append(captured,t,"batch",clip);grabbed++;
-      el.fill.style.width=(grabbed/targets.length*100)+"%";
+      const duplicate=await sameCapture(clip,t,false,captured.png);
+      if(ctrl.signal.aborted)throw abortError();
+      if(duplicate)duplicates++;
+      else {append(captured,t,"batch",clip,false);grabbed++;}
+      checked++;
+      el.fill.style.width=(checked/targets.length*100)+"%";
     }
     const tail=targets.length<count ? "（到达视频结尾，已跳过超出的 "+(count-targets.length)+" 张）" : "";
-    el.batchStatus.textContent="完成 "+grabbed+" 张"+tail+"。";
+    el.batchStatus.textContent="完成 "+grabbed+" 张"+(duplicates?"，跳过 "+duplicates+" 张已取帧":"")+tail+"。";
     message(el.batchStatus.textContent);
   }catch(e){
     if(e.name==="AbortError"){el.batchStatus.textContent="已取消，保留本批已取出的 "+grabbed+" 张。";message(el.batchStatus.textContent);}
@@ -688,12 +844,146 @@ async function zip(entries){
 async function exportAll(){
   if(el.download.disabled)return;
   exporting=true;ui();
-  const final=filenames(), entries=rows.map((r,i)=>({blob:r.blob,name:final[i]})), name=normalizeZipName(el.prefix.value.trim()||(new Set(rows.map(r=>r.sourcePath)).size===1?rows[0].stem:""));
-  message("正在准备 "+entries.length+" 张图片的 ZIP…");
+  const final=filenames(), entries=rows.flatMap((r,i)=>{
+    const png={blob:r.blob,name:final[i]};
+    if(!r.boxes.length)return [png];
+    const json=new Blob([JSON.stringify(labelme(r,final[i]),null,2)+"\n"],{type:"application/json"});
+    return [png,{blob:json,name:final[i].replace(/\.png$/i,".json")}];
+  }), name=normalizeZipName(el.prefix.value.trim()||(new Set(rows.map(r=>r.sourcePath)).size===1?rows[0].stem:""));
+  message("正在准备 "+rows.length+" 张图片的 ZIP…");
   try{doDownload(await zip(entries),name);message("已发起下载："+name);}
   catch(e){message("未能打包图片："+e.message,true);}
   finally{exporting=false;ui();}
 }
+const editor=$("annotator"), imageBox=$("annotationCanvas"), annImage=$("annotationImage"), annBoxes=$("annotationBoxes"), annList=$("annotationList"), newLabel=$("newLabel");
+let annotationRow=null, annotationURL=null, annDrag=null, selectedBox=-1;
+const svgTag=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
+const safeLabel=value=>value.trim().slice(0,80)||"object";
+function openAnnotation(r){
+  if(exporting||editor.open)return;
+  annotationRow=r;selectedBox=-1;annDrag=null;
+  annotationURL=URL.createObjectURL(r.blob);
+  imageBox.setAttribute("viewBox","0 0 "+r.width+" "+r.height);
+  imageBox.style.aspectRatio=r.width+" / "+r.height;
+  annImage.setAttribute("width",r.width);annImage.setAttribute("height",r.height);
+  annImage.setAttribute("href",annotationURL);
+  $("annotationInfo").textContent=r.sourcePath+" · "+format(r.time)+" · "+r.width+" × "+r.height;
+  updateAnnotation();editor.showModal();imageBox.focus({preventScroll:true});ui();
+}
+function updateAnnotation(){
+  if(!annotationRow)return;
+  const total=annotationRow.boxes.length;
+  annotationRow.annotate.textContent=total?"框选（"+total+"）":"框选";
+  const list=document.createDocumentFragment();
+  annotationRow.boxes.forEach((b,i)=>{
+    const row=elx("div","","ann-row"), name=elx("input"), del=elx("button","删除");
+    name.value=b.label;name.maxLength=80;name.setAttribute("aria-label","第 "+(i+1)+" 个框的标签");
+    name.addEventListener("focus",()=>{selectedBox=i;repaintBoxes();});
+    name.addEventListener("input",()=>{b.label=safeLabel(name.value);repaintBoxes();});
+    name.addEventListener("blur",()=>{name.value=b.label;});
+    del.type="button";del.setAttribute("aria-label","删除第 "+(i+1)+" 个框");del.addEventListener("click",()=>{annotationRow.boxes.splice(i,1);selectedBox=-1;updateAnnotation();});
+    row.append(elx("span",String(i+1)),name,del);list.append(row);
+  });
+  annList.replaceChildren(list);
+  $("annotationCount").textContent=total?total+" 个框":"还没有框";
+  repaintBoxes();
+}
+function repaintBoxes(){
+  if(!annotationRow)return;
+  const layer=document.createDocumentFragment();
+  const paint=(b,i)=>{
+    const e=svgTag("rect");
+    e.setAttribute("x",b.x1);e.setAttribute("y",b.y1);
+    e.setAttribute("width",b.x2-b.x1);e.setAttribute("height",b.y2-b.y1);
+    e.setAttribute("class","ann-box"+(i===selectedBox?" selected":"")+(i<0?" drafting":""));
+    if(i>=0)e.dataset.boxIndex=String(i);
+    layer.append(e);
+  };
+  annotationRow.boxes.forEach(paint);
+  if(annDrag?.type==="draw")paint(annDrag.preview,-1);
+  annBoxes.replaceChildren(layer);
+}
+function annPoint(e,clamp){
+  const a=annotationRow, mm=imageBox.getScreenCTM();
+  if(!a||!mm)return null;
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(mm.inverse());
+  if(!clamp&&(p.x<0||p.y<0||p.x>a.width||p.y>a.height))return null;
+  return {x:Math.max(0,Math.min(a.width,p.x)),y:Math.max(0,Math.min(a.height,p.y))};
+}
+function rectFrom(a,b,label){
+  return {x1:Math.min(a.x,b.x),y1:Math.min(a.y,b.y),x2:Math.max(a.x,b.x),y2:Math.max(a.y,b.y),label};
+}
+imageBox.addEventListener("pointerdown",e=>{
+  if(!annotationRow||annDrag||e.button!==0)return;
+  const pt=annPoint(e,false);if(!pt)return;
+  e.preventDefault();imageBox.focus({preventScroll:true});
+  const index=e.target?.dataset?.boxIndex;
+  if(index!==undefined&&!e.shiftKey){
+    selectedBox=Number(index);
+    const start={...annotationRow.boxes[selectedBox]};
+    annDrag={type:"move",id:e.pointerId,index:selectedBox,start,pt};
+  }else{
+    if(annotationRow.boxes.length>=100)return;
+    selectedBox=-1;
+    const label=safeLabel(newLabel.value);
+    annDrag={type:"draw",id:e.pointerId,pt,label,preview:rectFrom(pt,pt,label)};
+  }
+  imageBox.setPointerCapture(e.pointerId);repaintBoxes();
+});
+function moveAnnotation(e){
+  if(!annDrag||annDrag.id!==e.pointerId||!annotationRow)return;
+  const pt=annPoint(e,true);if(!pt)return;
+  if(annDrag.type==="draw")annDrag.preview=rectFrom(annDrag.pt,pt,annDrag.label);
+  else{
+    const {start,index}=annDrag;
+    const dx=Math.max(-start.x1,Math.min(annotationRow.width-start.x2,pt.x-annDrag.pt.x));
+    const dy=Math.max(-start.y1,Math.min(annotationRow.height-start.y2,pt.y-annDrag.pt.y));
+    Object.assign(annotationRow.boxes[index],{x1:start.x1+dx,x2:start.x2+dx,y1:start.y1+dy,y2:start.y2+dy});
+  }
+  repaintBoxes();
+}
+imageBox.addEventListener("pointermove",moveAnnotation);
+imageBox.addEventListener("pointerup",e=>{
+  if(!annDrag||annDrag.id!==e.pointerId)return;
+  moveAnnotation(e);
+  const completed=annDrag;annDrag=null;
+  if(completed.type==="draw"){
+    const b=completed.preview;
+    if(b.x2-b.x1>=2&&b.y2-b.y1>=2){
+      selectedBox=annotationRow.boxes.length;annotationRow.boxes.push(b);
+    }
+  }
+  updateAnnotation();
+});
+imageBox.addEventListener("pointercancel",e=>{
+  if(annDrag?.id!==e.pointerId)return;
+  if(annDrag.type==="move")Object.assign(annotationRow.boxes[annDrag.index],annDrag.start);
+  annDrag=null;updateAnnotation();
+});
+imageBox.addEventListener("keydown",e=>{
+  if(e.key==="Delete"&&selectedBox>=0&&annotationRow){
+    e.preventDefault();annotationRow.boxes.splice(selectedBox,1);selectedBox=-1;updateAnnotation();
+  }
+});
+$("annotationDone").addEventListener("click",()=>editor.close());
+editor.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();editor.close();}});
+editor.addEventListener("close",()=>{
+  annDrag=null;annImage.removeAttribute("href");
+  if(annotationURL)URL.revokeObjectURL(annotationURL);
+  if(annotationRow?.annotate?.isConnected){
+    if(immersive)rightDrawer.revealForReturn(annotationRow.annotate);
+    else annotationRow.annotate.focus({preventScroll:true});
+  }
+  annotationRow=null;annotationURL=null;ui();
+});
+function labelme(r,imagePath){
+  const px=n=>Math.round(n*100)/100;
+  return {version:"5.7.0",flags:{},shapes:r.boxes.map(b=>({label:b.label,points:[[px(b.x1),px(b.y1)],[px(b.x2),px(b.y2)]],group_id:null,description:"",shape_type:"rectangle",flags:{},mask:null})),imagePath,imageData:null,imageHeight:r.height,imageWidth:r.width};
+}
+el.clearClip.addEventListener("click",()=>clearScoped(false));
+el.clearDirectory.addEventListener("click",()=>clearScoped(true));
+el.closeClip.addEventListener("click",()=>closeMedia(false));
+el.closeDirectory.addEventListener("click",()=>closeMedia(true));
 el.choose.addEventListener("click",()=>el.directory.click());
 el.chooseSingle.addEventListener("click",()=>el.source.click());
 el.directory.addEventListener("change",()=>{const all=Array.from(el.directory.files);el.directory.value="";setVideoLibrary(all,"directory");});
@@ -742,7 +1032,7 @@ if(typeof v.requestVideoFrameCallback==="function"){
   v.requestVideoFrameCallback(cb);
 }
 document.addEventListener("keydown",e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+  if(editor.open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
   if(e.key==="Escape"){
     if(document.fullscreenElement===playerPanel){e.preventDefault();toggleFullscreen();return;}
     if(job){e.preventDefault();el.cancel.click();}
