@@ -67,11 +67,24 @@
 .immersive-status.shown{opacity:1;transform:translate(-50%,0)}
 @media (hover:none){.edge-trigger{width:32px;top:40%;bottom:40%;background:#233443aa;color:var(--mint);border:1px solid #7fa3ae66;border-radius:6px}}
 @media (prefers-reduced-motion:reduce){.drawer,.drawer.is-open,.immersive-status{transition:none}}
+
+/* The seek bar is an overlay; the video layout never changes. */
+.edge-trigger.bottom-edge{left:38px;right:38px;top:auto;bottom:0;width:auto;height:25px}
+.edge-trigger.bottom-edge span{writing-mode:horizontal-tb}
+.immersive-timeline{position:absolute;z-index:3;left:50%;bottom:.5rem;width:min(52rem,calc(100vw - 5rem));transform:translate(-50%,.55rem);opacity:0;visibility:hidden;pointer-events:none;display:flex;flex-direction:column;gap:.2rem;padding:.52rem .85rem .32rem;border:1px solid #61768c;border-radius:10px;background:#131d28f2;color:var(--ink);box-shadow:0 8px 24px #0008;font-size:.88rem;transition:transform 210ms cubic-bezier(.18,.74,.28,1),opacity 150ms ease-out,visibility 0s linear 210ms}
+.immersive-timeline.is-open{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto;transition:transform 210ms cubic-bezier(.18,.74,.28,1),opacity 150ms ease-out,visibility 0s}
+.immersive-timeline .times{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.immersive-timeline .times .soft{font-size:.76rem}
+.immersive-timeline input{height:1.15rem;margin:0;touch-action:none}
+.immersive-shell:has(.immersive-timeline.is-open) .immersive-status{bottom:4.9rem}
+@media(hover:none){.edge-trigger.bottom-edge{left:50%;right:auto;transform:translateX(-50%);width:5rem;height:29px}}
+@media(max-width:455px){.immersive-timeline{width:calc(100vw - 4.6rem);padding:.45rem .55rem .32rem}}
+@media(prefers-reduced-motion:reduce){.immersive-timeline,.immersive-timeline.is-open{transition:none}}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.3</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.4</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" id="choose">打开本地视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
@@ -85,6 +98,8 @@
 <div class="immersive-shell" id="immersiveShell" hidden>
   <button type="button" class="edge-trigger left-edge" id="leftEdge" aria-label="显示左侧选项" aria-controls="optionsDrawer" aria-expanded="false"><span>选项</span></button>
   <button type="button" class="edge-trigger right-edge" id="rightEdge" aria-label="显示右侧已取帧" aria-controls="framesDrawer" aria-expanded="false"><span>已取帧</span></button>
+
+  <button type="button" class="edge-trigger bottom-edge" id="bottomEdge" aria-label="显示底部进度条" aria-controls="immersiveTimeline" aria-expanded="false"><span>进度</span></button>
   <aside class="drawer" id="optionsDrawer" inert aria-hidden="true" aria-labelledby="optionsTitle">
     <div class="drawer-head"><h2 id="optionsTitle">选项</h2><div class="line"><button type="button" id="leftPin" aria-pressed="false">固定</button><button type="button" id="leftClose" aria-label="收起左侧面板">收起</button></div></div>
     <div class="drawer-body" id="leftSlot"></div>
@@ -93,6 +108,11 @@
     <div class="drawer-head"><h2 id="framesTitle">已取帧</h2><div class="line"><button type="button" id="rightPin" aria-pressed="false">固定</button><button type="button" id="rightClose" aria-label="收起右侧面板">收起</button></div></div>
     <div class="drawer-body" id="rightSlot"></div>
   </aside>
+
+  <section class="immersive-timeline" id="immersiveTimeline" inert aria-hidden="true" aria-label="全屏播放进度">
+    <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="soft">← / → 每次 1 秒</span></div>
+    <input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled>
+  </section>
   <div class="immersive-status" id="immersiveStatus"></div>
 </div>
 </section>
@@ -126,7 +146,8 @@ const $ = (id) => document.getElementById(id);
 const v = $("mainVideo"), playerPanel = $("playerPanel"), el = Object.fromEntries(["choose","source","fileInfo","poster","play","fullscreen","position","capture","timeline","interval","quantity","batch","cancel","progress","fill","batchStatus","stats","prefix","download","notice","clear","empty","list"].map(k=>[k,$(k)]));
 const MAX_COUNT = 240, MAX_BYTES = 256*1024*1024, MAX_PIXELS = 24*1000*1000;
 const rows = [];
-let srcURL = null, loadCtrl = null, job = null, single = false, exporting = false, sum = 0, serial = 0, scrubbing = false, lastPresented = NaN;
+const fullSeek = $("immersiveSeek"), fullPosition = $("immersivePosition"), seekControls = [el.timeline,fullSeek];
+let srcURL = null, loadCtrl = null, job = null, single = false, exporting = false, sum = 0, serial = 0, scrubbing = null, lastPresented = NaN;
 const abortError = () => new DOMException("已取消","AbortError");
 const format = (t) => {
   if(!Number.isFinite(t)||t<0) return "00:00.000";
@@ -136,12 +157,15 @@ const format = (t) => {
   return (hours ? String(hours).padStart(2,"0")+":" : "") + String(mins).padStart(2,"0") + ":" + (ms%60000/1000).toFixed(3).padStart(6,"0");
 };
 const size = n => n >= 1024*1024 ? (n/(1024*1024)).toFixed(1)+" MiB" : (n/1024).toFixed(1)+" KiB";
-const canUse = () => !!srcURL && Number.isFinite(v.duration) && v.duration>0 && !v.error && v.readyState>=2;
+const canSeek = () => !!srcURL && Number.isFinite(v.duration) && v.duration>0 && !v.error && v.readyState>=1;
+const canUse = () => canSeek()&&v.readyState>=2;
 function message(txt, err=false) { el.notice.textContent=txt; el.notice.classList.toggle("error",err); flashImmersiveStatus(); }
 function ui() {
   const valid=canUse(), busy=!!job||single||exporting;
   el.choose.disabled=busy; el.source.disabled=busy;
-  el.play.disabled=!valid; el.timeline.disabled=!valid;
+  el.play.disabled=!valid;
+  for(const range of seekControls)range.disabled=!canSeek();
+  $("bottomEdge").disabled=!canSeek();
   el.fullscreen.disabled=!document.fullscreenEnabled||(!valid&&!document.fullscreenElement);
   el.capture.disabled=!valid||v.seeking||busy||rows.length>=MAX_COUNT||sum>=MAX_BYTES;
   el.batch.disabled=!valid||v.seeking||busy||rows.length>=MAX_COUNT||sum>=MAX_BYTES;
@@ -152,8 +176,13 @@ function ui() {
   el.empty.hidden=!!rows.length;
 }
 function clock(){
-  el.position.textContent=format(v.currentTime)+" / "+format(v.duration);
-  if(!scrubbing) el.timeline.value=v.currentTime||0;
+  const seconds=scrubbing?Number(scrubbing.value):v.currentTime;
+  const label=format(seconds)+" / "+format(v.duration);
+  el.position.textContent=label;fullPosition.textContent=label;
+  for(const range of seekControls){
+    if(range!==scrubbing)range.value=seconds||0;
+    range.setAttribute("aria-valuetext",label);
+  }
   el.play.textContent=v.paused?"播放":"暂停";
 }
 function waitMedia(media,event,condition,signal,action,timeout=9000) {
@@ -269,7 +298,7 @@ async function openFile(file){
   try{
     await waitMedia(v,"loadeddata",()=>v.readyState>=2,controller.signal,()=>{v.src=srcURL;v.load();});
     if(!canUse()||!v.videoWidth)throw new Error("未能打开这个视频。请尝试 MP4（H.264）或 WebM。");
-    el.poster.classList.add("loaded");el.timeline.max=v.duration;
+    el.poster.classList.add("loaded");for(const range of seekControls)range.max=v.duration;
     el.fileInfo.textContent=file.name+" · "+v.videoWidth+" × "+v.videoHeight;
     el.prefix.value=normalize(file.name.replace(/\.[^.]*$/,""),"frame").slice(0,60);
     message("视频已打开。点「取当前帧」或按 S。");clock();ui();
@@ -280,7 +309,7 @@ async function openFile(file){
   }
 }
 function seekMain(s){
-  if(!canUse())return;
+  if(!canSeek())return;
   const target=Math.max(0,Math.min(v.duration,Number(s)));
   if(Number.isFinite(target)){lastPresented=NaN;v.currentTime=target;clock();}
 }
@@ -384,12 +413,74 @@ function setupDrawer(edgeId,panelId,pinId,closeId){
 }
 const leftDrawer=setupDrawer("leftEdge","optionsDrawer","leftPin","leftClose");
 const rightDrawer=setupDrawer("rightEdge","framesDrawer","rightPin","rightClose");
+
+const bottomEdge=$("bottomEdge"), immersiveTimeline=$("immersiveTimeline");
+let bottomTimer=0, bottomUntil=0, scrubPointer=null;
+const ARROW_TIMELINE_MS=1500;
+function setBottomOpen(on){
+  immersiveTimeline.inert=!on;
+  immersiveTimeline.classList.toggle("is-open",on);
+  immersiveTimeline.setAttribute("aria-hidden",String(!on));
+  bottomEdge.setAttribute("aria-expanded",String(on));
+}
+function scheduleBottomClose(){
+  clearTimeout(bottomTimer);
+  if(!immersive||immersiveTimeline.inert)return;
+  if(scrubPointer!==null||immersiveTimeline.matches(":hover")||bottomEdge.matches(":hover")||
+     immersiveTimeline.contains(document.activeElement)||document.activeElement===bottomEdge)return;
+  const remaining=bottomUntil-performance.now();
+  if(remaining<=0)setBottomOpen(false);
+  else bottomTimer=setTimeout(scheduleBottomClose,remaining+10);
+}
+function showBottom(ms){
+  if(!immersive)return;
+  bottomUntil=Math.max(bottomUntil,performance.now()+ms);
+  setBottomOpen(true);
+  scheduleBottomClose();
+}
+function resetBottom(){
+  clearTimeout(bottomTimer);
+  bottomUntil=0;
+  scrubPointer=null;
+  scrubbing=null;
+  setBottomOpen(false);
+}
+bottomEdge.addEventListener("pointerenter",e=>{if(e.pointerType!=="touch")showBottom(240);});
+bottomEdge.addEventListener("pointerleave",()=>showBottom(240));
+bottomEdge.addEventListener("focusin",()=>showBottom(240));
+bottomEdge.addEventListener("focusout",()=>queueMicrotask(scheduleBottomClose));
+bottomEdge.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")e.preventDefault();});
+bottomEdge.addEventListener("click",e=>{
+  showBottom(ARROW_TIMELINE_MS);
+  if(e.detail===0)fullSeek.focus({preventScroll:true});
+});
+immersiveTimeline.addEventListener("pointerenter",()=>showBottom(240));
+immersiveTimeline.addEventListener("pointerleave",()=>showBottom(240));
+immersiveTimeline.addEventListener("focusin",()=>showBottom(240));
+immersiveTimeline.addEventListener("focusout",()=>queueMicrotask(scheduleBottomClose));
+fullSeek.addEventListener("pointerdown",e=>{
+  scrubPointer=e.pointerId;
+  showBottom(ARROW_TIMELINE_MS);
+});
+function pointerEnded(e){
+  if(e.pointerId!==scrubPointer)return;
+  scrubPointer=null;
+  // The range fires change on release. Preserve that last seek, even if a
+  // touch cancellation or a lost pointer prevented a conventional change.
+  setTimeout(()=>{
+    if(scrubbing===fullSeek){scrubbing=null;clock();}
+    showBottom(ARROW_TIMELINE_MS);
+  },0);
+}
+for(const type of ["pointerup","pointercancel"])document.addEventListener(type,pointerEnded,true);
+
 document.addEventListener("fullscreenchange",()=>{
   const active=document.fullscreenElement===playerPanel;
   if(active!==immersive){
     immersive=active;
     clearTimeout(statusTimer);
     immersiveStatus.classList.remove("shown");
+    resetBottom();
     if(active){
       playerPanel.focus({preventScroll:true});
       for(const m of fullSpots)m.slot.append(m.node);
@@ -514,8 +605,21 @@ el.cancel.addEventListener("click",()=>{if(job&&!job.signal.aborted){job.abort()
 el.download.addEventListener("click",exportAll);
 el.prefix.addEventListener("input",namesUI);
 el.clear.addEventListener("click",()=>{if(confirm("清空全部已选帧？未保存的图片将丢失。")){clearRows();message("列表已清空。");}});
-el.timeline.addEventListener("input",()=>{scrubbing=true;el.position.textContent=format(Number(el.timeline.value))+" / "+format(v.duration);seekMain(el.timeline.value);});
-el.timeline.addEventListener("change",()=>{scrubbing=false;seekMain(el.timeline.value);clock();});
+for(const range of seekControls){
+  range.addEventListener("input",()=>{
+    scrubbing=range;
+    if(range===fullSeek)showBottom(ARROW_TIMELINE_MS);
+    seekMain(range.value);clock();
+  });
+  range.addEventListener("change",()=>{
+    const target=range.value;
+    scrubbing=null;
+    seekMain(target);clock();
+  });
+  range.addEventListener("blur",()=>{
+    if(scrubbing===range){scrubbing=null;clock();}
+  });
+}
 for(const type of ["timeupdate","play","pause","seeking","seeked","loadeddata","ended"]){
   v.addEventListener(type,()=>{clock();ui();});
 }
@@ -533,7 +637,15 @@ document.addEventListener("keydown",e=>{
   }
   const target=e.target;
   const element=target instanceof Element?target:null;
-  if(element?.closest("input,textarea,select,[contenteditable=true]"))return;
+  if(element!==el.timeline&&element!==fullSeek&&element?.closest("input,textarea,select,[contenteditable=true]"))return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    if(!canSeek())return;
+    e.preventDefault();
+    scrubbing=null;
+    seekMain(v.currentTime+(e.key==="ArrowRight"?1:-1));
+    showBottom(ARROW_TIMELINE_MS);
+    return;
+  }
   if(!canUse())return;
   if(e.code==="Space"){
     if(element?.closest("button,a"))return;
@@ -545,7 +657,6 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();
     if(!e.repeat)(e.key.toLowerCase()==="l"?leftDrawer:rightDrawer).toggleKeyboard();
   }
-  else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();seekMain(v.currentTime+(e.key==="ArrowRight"?1:-1));}
 });
 ui();
 })();
