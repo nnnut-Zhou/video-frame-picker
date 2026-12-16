@@ -3,14 +3,18 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
 import secrets
 import socket
 import stat
+import sqlite3
+import struct
 from dataclasses import dataclass
 import sys
 import threading
@@ -108,6 +112,8 @@ class ApprovedLibrary:
                         if inspected > MAX_ENTRIES or len(self.files) >= MAX_FILES:
                             self.truncated = True
                             break
+                        if e.name.casefold() == PROJECT_DIR:
+                            continue
                         parts = (*prefix, e.name)
                         try:
                             st = e.stat(follow_symlinks=False)
@@ -256,13 +262,299 @@ def browser_html(file: Path) -> bytes:
     return html.encode("utf-8")
 
 
+PROJECT_DIR = "video-frame-picker-project"
+PROJECT_FILE = "project.sqlite3"
+PROJECT_APP_ID = 0x56465031
+PROJECT_VERSION = 1
+PROJECT_MAX_COUNT = 240
+PROJECT_MAX_BYTES = 256 * 1024 * 1024
+PROJECT_MAX_IMAGE = 100 * 1024 * 1024
+PROJECT_MAX_STATE = 10 * 1024 * 1024
+PROJECT_ID = re.compile(r"[a-f0-9]{32}\Z")
+PROJECT_FRAME_ROUTE = re.compile(r"project/frame/([a-f0-9]{32})\Z")
+PROJECT_SCHEMA = {
+    "project_state": "CREATE TABLE project_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision INTEGER NOT NULL, commit_id TEXT NOT NULL, document TEXT NOT NULL) STRICT",
+    "project_png": "CREATE TABLE project_png (id TEXT PRIMARY KEY, width INTEGER NOT NULL, height INTEGER NOT NULL, body BLOB NOT NULL) STRICT",
+}
+
+
+class ProjectError(Refused):
+    pass
+
+
+class ProjectConflict(ProjectError):
+    pass
+
+
+def blank_project():
+    return {"version": PROJECT_VERSION, "prefix": "", "newLabel": "object", "active": None, "frames": []}
+
+
+def project_text(value, limit):
+    return isinstance(value, str) and len(value) <= limit
+
+
+def project_int(value, low, high):
+    return type(value) is int and low <= value <= high
+
+
+def project_number(value, low, high):
+    return type(value) in (int, float) and low <= value <= high and math.isfinite(value)
+
+
+def project_dict(value, *keys):
+    return type(value) is dict and value.keys() == set(keys)
+
+
+def project_id(value):
+    return isinstance(value, str) and PROJECT_ID.fullmatch(value) is not None
+
+
+def project_src(value):
+    if not project_dict(value, "p", "z", "m", "h"):
+        return False
+    p = value["p"]
+    return (project_text(p, 2400) and bool(p) and not re.search(r"[\\:\x00-\x1f]", p)
+            and all(q not in ("", ".", "..") for q in p.split("/"))
+            and project_int(value["z"], 1, (1 << 53) - 1)
+            and project_int(value["m"], -(1 << 53) + 1, (1 << 53) - 1)
+            and isinstance(value["h"], str) and re.fullmatch(r"[a-f0-9]{64}|[0-9]{1,10}", value["h"]) is not None)
+
+
+def validate_project(doc):
+    def bad():
+        raise ProjectError("项目格式不受支持或内容不完整，未修改原项目。")
+    if (not project_dict(doc, "version", "prefix", "newLabel", "active", "frames")
+            or not project_int(doc["version"], PROJECT_VERSION, PROJECT_VERSION)
+            or not project_text(doc["prefix"], 80) or not project_text(doc["newLabel"], 80)):
+        bad()
+    if doc["active"] is not None:
+        a = doc["active"]
+        if not project_dict(a, "src", "time") or not project_src(a["src"]) or not project_number(a["time"], 0, 1e10):
+            bad()
+    if not isinstance(doc["frames"], list) or len(doc["frames"]) > PROJECT_MAX_COUNT:
+        bad()
+    seen = set()
+    for f in doc["frames"]:
+        if (not project_dict(f, "id", "src", "t", "exact", "w", "h", "label", "kind", "boxes")
+                or not project_id(f["id"]) or f["id"] in seen or not project_src(f["src"])
+                or not project_number(f["t"], 0, 1e10) or type(f["exact"]) is not bool
+                or not project_int(f["w"], 1, 16384) or not project_int(f["h"], 1, 16384)
+                or f["w"] * f["h"] > 24_000_000 or not project_text(f["label"], 80)
+                or f["kind"] not in ("manual", "batch") or not isinstance(f["boxes"], list) or len(f["boxes"]) > 100):
+            bad()
+        seen.add(f["id"])
+        for box in f["boxes"]:
+            if (not project_dict(box, "x1", "y1", "x2", "y2", "label")
+                    or not project_number(box["x1"], 0, f["w"]) or not project_number(box["x2"], box["x1"], f["w"])
+                    or not project_number(box["y1"], 0, f["h"]) or not project_number(box["y2"], box["y1"], f["h"])
+                    or not project_text(box["label"], 80) or not box["label"]):
+                bad()
+    return doc
+
+
+def project_json(value):
+    return json.dumps(value, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+
+
+def project_png(data):
+    if (len(data) < 45 or len(data) > PROJECT_MAX_IMAGE
+            or data[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+            or data[-12:] != b"\x00\x00\x00\x00IEND\xaeB\x60\x82"):
+        raise ProjectError("截图不是可保存的 PNG。")
+    w, h = struct.unpack_from(">II", data, 16)
+    if not (1 <= w <= 16384 and 1 <= h <= 16384 and w * h <= 24_000_000):
+        raise ProjectError("截图超过允许的像素范围。")
+    return w, h
+
+
+class ProjectStore:
+    """Only the dedicated directory under the explicit library root is writable."""
+    def __init__(self, library):
+        self.library = library
+        self.folder = library.folder / PROJECT_DIR
+        self.file = self.folder / PROJECT_FILE
+        self.disabled = ""
+        self.readonly = False
+        try:
+            if library.folder.name.casefold() == PROJECT_DIR:
+                raise ProjectError("请打开素材目录，不要直接选项目子文件夹。")
+            library.check_directory(library.folder)
+            try:
+                self.folder.mkdir()
+                created = True
+            except FileExistsError:
+                created = False
+            library.check_directory(self.folder)
+            self.tag = identity(self.folder.lstat())
+            if created:
+                fd = os.open(self.file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                os.close(fd)
+            else:
+                self._check_paths()
+                self.readonly = not (os.access(self.file, os.W_OK) and os.access(self.folder, os.W_OK))
+            self.file_tag = identity(self.file.lstat())
+            with self.open() as con:
+                if created:
+                    con.execute("BEGIN IMMEDIATE")
+                    con.execute(f"PRAGMA application_id={PROJECT_APP_ID}")
+                    con.execute(f"PRAGMA user_version={PROJECT_VERSION}")
+                    for sql in PROJECT_SCHEMA.values():
+                        con.execute(sql)
+                    con.execute("INSERT INTO project_state VALUES (1,0,?,?)", ("", project_json(blank_project())))
+                    con.commit()
+                self._state(con)
+        except ProjectError as exc:
+            self.disabled = str(exc) or "无法读取原项目；未覆盖任何项目文件。"
+        except (OSError, sqlite3.Error, ValueError):
+            self.disabled = "项目无法打开或写入；已保留原文件。可手动导出本次工作。"
+
+    def _check_paths(self):
+        self.library.check_directory(self.folder)
+        if identity(self.folder.lstat()) != self.tag:
+            raise ProjectError("项目目录已变更；为保护原文件已停写。")
+        for name in (PROJECT_FILE, PROJECT_FILE + "-journal", PROJECT_FILE + "-wal", PROJECT_FILE + "-shm"):
+            path = self.folder / name
+            try:
+                st = path.lstat()
+            except FileNotFoundError:
+                if name == PROJECT_FILE:
+                    raise ProjectError("发现同名项目文件夹，但找不到可识别的项目；不会覆盖。")
+                continue
+            if blocked(st) or not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or path.resolve(strict=True) != path:
+                raise ProjectError("项目含链接或非普通文件，未修改原文件。")
+            if name.endswith(("-wal", "-shm")):
+                raise ProjectError("项目日志格式不受支持，未修改原文件。")
+            if st.st_size > 650 * 1024 * 1024:
+                raise ProjectError("项目文件超过读取上限，未修改原文件。")
+            if name == PROJECT_FILE and hasattr(self, "file_tag") and identity(st) != self.file_tag:
+                raise ProjectError("项目文件已被替换；为保护原文件已停写。")
+
+    @contextmanager
+    def open(self, *, writes=False):
+        if self.disabled:
+            raise ProjectError(self.disabled)
+        if writes and self.readonly:
+            raise ProjectError("项目目录为只读。本次修改请先导出，原项目未被覆盖。")
+        self._check_paths()
+        uri = self.file.as_uri() + ("?mode=ro" if self.readonly else "?mode=rw")
+        con = sqlite3.connect(uri, uri=True, isolation_level=None, timeout=3)
+        try:
+            con.execute("PRAGMA trusted_schema=OFF")
+            con.execute("PRAGMA synchronous=FULL")
+            if con.execute("PRAGMA journal_mode").fetchone() != ("delete",):
+                raise ProjectError("项目日志格式不受支持，未修改原文件。")
+            yield con
+        finally:
+            con.close()
+
+    def _state(self, con, *, check_images=False):
+        if (con.execute("PRAGMA application_id").fetchone() != (PROJECT_APP_ID,)
+                or con.execute("PRAGMA user_version").fetchone() != (PROJECT_VERSION,)):
+            raise ProjectError("发现同名文件夹，但不是支持的项目版本；不会覆盖。")
+        actual = dict(con.execute("SELECT name, sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'"))
+        if actual != PROJECT_SCHEMA:
+            raise ProjectError("项目结构异常；不会覆盖。")
+        row = con.execute("SELECT revision,commit_id,document FROM project_state WHERE singleton=1 AND length(document)<=?",
+                          (PROJECT_MAX_STATE,)).fetchone()
+        if not row:
+            raise ProjectError("项目进度缺失；不会覆盖。")
+        rev, key, raw = row
+        if not project_int(rev, 0, (1 << 53) - 2) or (key != "" if rev == 0 else not project_id(key)):
+            raise ProjectError("项目版本记录损坏；不会覆盖。")
+        try:
+            state = validate_project(json.loads(raw))
+        except (TypeError, ValueError, RecursionError, OverflowError) as exc:
+            raise ProjectError("项目进度无法解析；不会覆盖。") from exc
+        if check_images:
+            self._check_images(con, state)
+        return rev, key, state
+
+    @staticmethod
+    def _check_images(con, state):
+        records = {i: (w, h, length) for i, w, h, length in con.execute("SELECT id,width,height,length(body) FROM project_png LIMIT 481")}
+        total = 0
+        for frame in state["frames"]:
+            r = records.get(frame["id"])
+            if not r or r[:2] != (frame["w"], frame["h"]) or not (45 <= r[2] <= PROJECT_MAX_IMAGE):
+                raise ProjectError("项目截图不完整；未替换原进度。")
+            total += r[2]
+        if total > PROJECT_MAX_BYTES:
+            raise ProjectError("已超过项目截图总大小上限。")
+
+    def load(self):
+        with self.open() as con:
+            con.execute("BEGIN")
+            rev, _, state = self._state(con, check_images=True)
+            return {"available": True, "readonly": self.readonly, "revision": rev, "state": state}
+
+    def frame(self, key):
+        with self.open() as con:
+            con.execute("BEGIN")
+            _, _, doc = self._state(con)
+            f = next((f for f in doc["frames"] if f["id"] == key), None)
+            if not f:
+                return None
+            r = con.execute("SELECT body FROM project_png WHERE id=? AND length(body) BETWEEN 45 AND ?", (key, PROJECT_MAX_IMAGE)).fetchone()
+            if not r or project_png(r[0]) != (f["w"], f["h"]):
+                raise ProjectError("项目截图损坏；未覆盖原项目。")
+            return r[0]
+
+    def put(self, key, revision, data):
+        w, h = project_png(data)
+        with self.open(writes=True) as con:
+            con.execute("BEGIN IMMEDIATE")
+            current, _, doc = self._state(con, check_images=True)
+            if current != revision:
+                raise ProjectConflict("另一个页面已保存更新。本页未覆盖项目。")
+            found = con.execute("SELECT length(body) FROM project_png WHERE id=?", (key,)).fetchone()
+            if found:
+                if found[0] != len(data) or con.execute("SELECT body=? FROM project_png WHERE id=?", (data, key)).fetchone() != (1,):
+                    raise ProjectError("截图标识已存在但内容不同；不会覆盖。")
+            else:
+                count, total = con.execute("SELECT count(*),coalesce(sum(length(body)),0) FROM project_png").fetchone()
+                if count >= 480 or total + len(data) > PROJECT_MAX_BYTES * 2:
+                    raise ProjectError("项目临时截图达到上限。请导出未保存的工作，再重新打开。")
+                con.execute("INSERT INTO project_png VALUES (?,?,?,?)", (key, w, h, data))
+            con.commit()
+
+    def commit(self, envelope):
+        if (not project_dict(envelope, "revision", "commitId", "state")
+                or not project_int(envelope["revision"], 0, (1 << 53) - 2) or not project_id(envelope["commitId"])):
+            raise ProjectError("保存请求格式不正确。")
+        rev, key, state = envelope["revision"], envelope["commitId"], validate_project(envelope["state"])
+        raw = project_json(state)
+        if len(raw) > PROJECT_MAX_STATE:
+            raise ProjectError("项目标注数据超过上限。")
+        with self.open(writes=True) as con:
+            con.execute("BEGIN IMMEDIATE")
+            current, prior_key, prior = self._state(con, check_images=True)
+            if current == rev + 1 and prior_key == key:
+                if prior != state:
+                    raise ProjectError("保存请求与已确认的版本不同。")
+                return current
+            if current != rev:
+                raise ProjectConflict("另一个页面已保存更新。本页未覆盖项目。")
+            self._check_images(con, state)
+            con.execute("UPDATE project_state SET revision=?,commit_id=?,document=? WHERE singleton=1",
+                        (current + 1, key, raw))
+            ids = [f["id"] for f in state["frames"]]
+            if ids:
+                con.execute("DELETE FROM project_png WHERE id NOT IN (" + ",".join("?" for _ in ids) + ")", ids)
+            else:
+                con.execute("DELETE FROM project_png")
+            con.commit()
+        return current + 1
+
+
 class CompanionServer(ThreadingHTTPServer):
     address_family = socket.AF_INET
     allow_reuse_address = False
     daemon_threads = True
 
-    def __init__(self, library: ApprovedLibrary, html: bytes, reveal):
+    def __init__(self, library: ApprovedLibrary, html: bytes, reveal, project=None):
         self.library = library
+        self.project = project
         self.manifest_bytes = library.manifest()
         self.html = html
         self.reveal = reveal
@@ -327,6 +619,8 @@ class Request(BaseHTTPRequestHandler):
         if route == "library":
             self.reply(200, self.server.manifest_bytes, "application/json; charset=utf-8")
             return
+        if route == "project" or PROJECT_FRAME_ROUTE.fullmatch(route):
+            return self.project_read(route)
         m = ID.fullmatch(route)
         if not m or not route.startswith("video/"):
             self.reply(404)
@@ -372,6 +666,8 @@ class Request(BaseHTTPRequestHandler):
         route = self.route()
         if route is None:
             return
+        if route == "project/commit":
+            return self.project_write(commit=True)
         if (
             self.headers.get_all("Origin", []) != [self.server.origin]
             or self.headers.get_all("X-VFP-Intent", []) != ["reveal"]
@@ -396,6 +692,67 @@ class Request(BaseHTTPRequestHandler):
             self.reply(500)
             return
         self.reply(204)
+
+    def json_reply(self, status, value):
+        self.reply(status, project_json(value).encode("ascii"), "application/json; charset=utf-8")
+
+    def project_read(self, route):
+        project = self.server.project
+        if project is None:
+            return self.json_reply(200 if route == "project" else 404,
+                                   {"available": False, "message": "此会话没有启用项目自动保存。"})
+        try:
+            if route == "project":
+                return self.json_reply(200, project.load())
+            data = project.frame(PROJECT_FRAME_ROUTE.fullmatch(route)[1])
+            return self.reply(200, data, "image/png") if data is not None else self.reply(404)
+        except (ProjectError, OSError, sqlite3.Error, ValueError) as exc:
+            reason = str(exc) if isinstance(exc, ProjectError) else "项目文件暂时不可读；原文件没有被覆盖。"
+            return self.json_reply(200 if route == "project" else 503, {"available": False, "message": reason})
+
+    def do_PUT(self):
+        route = self.route()
+        if route is None:
+            return
+        match = PROJECT_FRAME_ROUTE.fullmatch(route)
+        if not match:
+            return self.reply(404)
+        self.project_write(key=match[1])
+
+    def project_write(self, *, commit=False, key=None):
+        content = "application/json" if commit else "image/png"
+        limit = PROJECT_MAX_STATE if commit else PROJECT_MAX_IMAGE
+        lengths = self.headers.get_all("Content-Length", [])
+        if (self.headers.get_all("Origin", []) != [self.server.origin]
+                or self.headers.get_all("X-VFP-Intent", []) != ["project"]
+                or self.headers.get_all("Content-Type", []) != [content]
+                or self.headers.get("Transfer-Encoding") is not None
+                or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,9}", lengths[0])):
+            return self.reply(403)
+        length = int(lengths[0])
+        if not 0 < length <= limit:
+            return self.json_reply(413, {"message": "保存内容超过大小上限。"})
+        if not self.server.project:
+            return self.json_reply(404, {"message": "项目未启用。"})
+        if not commit:
+            rev = self.headers.get_all("X-VFP-Revision", [])
+            if len(rev) != 1 or not re.fullmatch(r"[0-9]{1,16}", rev[0]) or not project_int(int(rev[0]), 0, (1 << 53) - 2):
+                return self.reply(403)
+        try:
+            body = self.rfile.read(length)
+            if len(body) != length:
+                raise ProjectError("保存内容没有完整送达。")
+            if commit:
+                revision = self.server.project.commit(json.loads(body))
+                return self.json_reply(200, {"revision": revision})
+            self.server.project.put(key, int(rev[0]), body)
+            return self.reply(204)
+        except ProjectConflict as exc:
+            return self.json_reply(409, {"message": str(exc)})
+        except ProjectError as exc:
+            return self.json_reply(422, {"message": str(exc)})
+        except (OSError, sqlite3.Error, ValueError, RecursionError, OverflowError):
+            return self.json_reply(503, {"message": "本次写盘未确认。可重试，或先导出当前工作。"})
 
     def do_OPTIONS(self):
         self.reply(405)
@@ -473,11 +830,9 @@ def main() -> int:
         if not selected:
             return 0
         library = ApprovedLibrary(Path(selected))
-        if not library.files:
-            print("未在所选目录找到可用的本地视频文件。")
-            return 1
+        project = ProjectStore(library)
         html = browser_html(Path(__file__).resolve().with_name("video-frame-picker.html"))
-        with CompanionServer(library, html, select_in_explorer) as server:
+        with CompanionServer(library, html, select_in_explorer, project) as server:
             print(f"只在本机生效，不上传视频。已索引 {len(library.files)} 段。")
             print("若浏览器没打开，将以下地址粘贴进 Edge/Chrome：")
             print(server.url)

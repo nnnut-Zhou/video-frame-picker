@@ -85,7 +85,7 @@ def build(runtime: Path, output: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime_zip", type=Path, help=f"official {RUNTIME_NAME} (download separately)")
-    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.14-windows-x64.zip"))
+    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.15-windows-x64.zip"))
     args = parser.parse_args()
     try:
         build(args.runtime_zip, args.output)
