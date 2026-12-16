@@ -244,7 +244,7 @@ else {
   app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus();}});
   app.whenReady().then(()=>{
     Menu.setApplicationMenu(null);
-    resourceSession=session.fromPartition('vfp-desktop');
+    resourceSession=session.fromPartition('persist:vfp-desktop');
     resourceSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,done)=>done({cancel:true}));
     resourceSession.setPermissionRequestHandler((contents,permission,answer,details)=>
       answer(permission==='fullscreen'&&contents===win?.webContents&&appOrigin(details.requestingUrl??contents.getURL())));

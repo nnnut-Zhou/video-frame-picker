@@ -126,7 +126,7 @@ def build(runtime: Path, output: Path) -> None:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime", type=Path, help=f"official {ELECTRON_ARCHIVE}")
-    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.16-windows-x64.zip"))
+    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.17-windows-x64.zip"))
     args = parser.parse_args()
     try:
         build(args.runtime, args.output)
