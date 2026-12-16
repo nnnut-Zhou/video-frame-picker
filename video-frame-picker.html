@@ -93,7 +93,9 @@
 .clip-option{width:100%;text-align:left;display:block;white-space:normal;overflow-wrap:anywhere;font-size:.87rem;padding:.43rem .57rem}
 .clip-option[aria-current="true"]{background:#27473f;border-color:#8fe5c8;color:#e6fff6;font-weight:700}
 .clip-with-reveal{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:.32rem}
-.clip-reveal{display:grid;place-items:center;font-size:.77rem;padding:.33rem .48rem;white-space:normal;line-height:1.25}
+.clip-reveal{display:grid;place-items:center;align-self:center;inline-size:2.05rem;block-size:2rem;padding:0;color:var(--muted)}
+.clip-reveal:hover{color:var(--mint)}
+.clip-reveal svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #explorerInfo{margin-top:-.3rem}
 .project-meta{display:flex;gap:.35rem .6rem;flex-wrap:wrap;align-items:center;width:100%;color:var(--muted);font-size:.79rem}
 .project-meta button{padding:.21rem .4rem;font-size:.74rem}
@@ -195,7 +197,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.15</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.16</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span>
@@ -265,7 +267,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 <section class="panel pad" id="libraryPanel" aria-labelledby="libraryTitle">
 <div class="headerline"><h2 id="libraryTitle">视频列表</h2></div>
 <div class="soft hint" id="libraryInfo">尚未选择视频目录</div>
-<p class="soft hint" id="explorerInfo">要在文件资源管理器中定位视频，请用 Windows 启动器打开；直接双击 HTML 仍可正常取帧和标注。</p>
+<p class="soft hint" id="explorerInfo">直接打开 HTML 仍可取帧和标注；资源管理器定位和项目保存请用桌面应用。</p>
 <p class="soft hint" id="projectRestoreInfo" hidden></p>
 <ul class="library-list" id="videoList" aria-label="目录下的视频" hidden></ul>
 <div class="library-actions">
@@ -342,8 +344,8 @@ function paintPauseTools(){
 }
 function ui() {
   const valid=canUse(), busy=switchBlocked();
-  el.choose.disabled=localExplorer||busy||!el.directory.hasAttribute("webkitdirectory")||!("webkitdirectory" in el.directory);
-  el.chooseSingle.disabled=localExplorer||busy;el.source.disabled=localExplorer||busy;el.directory.disabled=localExplorer||busy;
+  el.choose.disabled=busy||nativeOpening||!desktopMode&&(!el.directory.hasAttribute("webkitdirectory")||!("webkitdirectory" in el.directory));
+  el.chooseSingle.disabled=desktopMode||busy;el.source.disabled=desktopMode||busy;el.directory.disabled=desktopMode||busy;
   el.videoList.inert=busy;
   el.closeClip.disabled=busy||clipIndex<0;
   el.closeDirectory.disabled=busy||!clips.length;
@@ -479,8 +481,9 @@ async function snapshot(media,signal){
     return {png,thumb,width:w,height:h};
   } finally {cv.width=cv.height=th.width=th.height=1;}
 }
-const localExplorer=document.documentElement.dataset.localExplorer==="1"&&location.protocol==="http:"&&
-  location.hostname==="127.0.0.1"&&/^\/[A-Za-z0-9_-]{43}\/$/.test(location.pathname);
+const desktop=window.vfpDesktop;
+const desktopMode=document.documentElement.dataset.desktopApp==="1"&&location.protocol==="vfp:"&&!!desktop;
+let nativeWorkspace="", nativeOpening=false;
 const explorerInfo=$("explorerInfo");
 const videoNaming = new Intl.Collator("zh-CN",{numeric:true,sensitivity:"base"});
 const videoExtension = /\.(?:mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|ogv|ogg|3gp|wmv|flv|mts|m2ts|ts|vob)$/i;
@@ -498,11 +501,16 @@ function showClipRows(){
     button.title=clip.path;
     button.setAttribute("aria-current","false");
     li.append(button);
-    if(localExplorer&&clip.file.revealId){
+    if(desktopMode&&clip.file.revealId){
       li.classList.add("clip-with-reveal");
-      const reveal=elx("button","在文件资源管理器中显示","clip-reveal");
-      reveal.type="button";reveal.title="在文件资源管理器中显示";
-      reveal.setAttribute("aria-label","在文件资源管理器中显示："+clip.relative);
+      const reveal=elx("button","","clip-reveal");
+      reveal.type="button";reveal.title="在文件资源管理器中定位";
+      reveal.setAttribute("aria-label","在文件资源管理器中定位："+clip.relative);
+      const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");
+      const line=document.createElementNS("http://www.w3.org/2000/svg","path");
+      line.setAttribute("d","M3 5h6l2 2h9a1 1 0 0 1 1 1v1M3 5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1l2-7H6l-2 6");
+      icon.append(line);reveal.append(icon);
       reveal.addEventListener("click",e=>{if(e.isTrusted)revealClip(clip,reveal);});
       li.append(reveal);
     }
@@ -512,10 +520,10 @@ function showClipRows(){
   el.videoList.replaceChildren(list);
   el.videoList.hidden=!clips.length;
   el.libraryInfo.textContent=clips.length?libraryLabel+" · "+clips.length+" 个视频":"尚未选择视频目录";
-  if(localExplorer&&clips.some(clip=>clip.file.revealId)){
-    explorerInfo.textContent="仅访问用启动器选定的目录。点击视频旁的按钮会在资源管理器中选中原文件。";
-  }else if(localExplorer){
-    explorerInfo.textContent="用浏览器选择的视频无法定位原文件。需重新打开启动器并授权所在目录。";
+  if(desktopMode&&clips.some(clip=>clip.file.revealId)){
+    explorerInfo.textContent="点文件夹图标定位原视频。";
+  }else if(desktopMode){
+    explorerInfo.textContent="打开素材目录，可继续该目录之前的项目。";
   }
   if(old.length)updateClipRows(-1);
 }
@@ -546,7 +554,7 @@ function updateProgressStats(){
     annClipSummary.textContent=current?.key===annotationRow.key?clipText:"播放器："+clipText;
   }
   if(!clips.length){
-    statsScope=null;scopedSummary.textContent=localExplorer&&rows.length?"项目已恢复："+countProgress(rows):"未打开目录或视频";
+    statsScope=null;scopedSummary.textContent=desktopMode&&rows.length?"项目已恢复："+countProgress(rows):"未打开目录或视频";
     return;
   }
   if(!statsScope||statsScope.clips!==clips){
@@ -594,33 +602,28 @@ function setVideoLibrary(entries,kind,preferred=undefined){
   if(chosen>=0)return selectClip(chosen,false);
   drawMarkers();clock();ui();
 }
+function resultOf(response){
+  if(response?.ok)return response.value;
+  const error=new Error(response?.message||"本机操作未完成。");
+  error.code=response?.code??503;throw error;
+}
 async function revealClip(clip,button){
-  if(!localExplorer||!clip.file.revealId||!clips.includes(clip)||button.disabled)return;
+  if(!desktopMode||!clip.file.revealId||!clips.includes(clip)||button.disabled)return;
   button.disabled=true;
-  try{
-    const res=await fetch("reveal/"+clip.file.revealId,{
-      method:"POST",credentials:"omit",mode:"same-origin",cache:"no-store",headers:{"X-VFP-Intent":"reveal"}
-    });
-    if(res.status===404){message("文件已变动或找不到，请关闭并重新启动资源管理器模式。",true);return;}
-    if(!res.ok)throw new Error("无法打开 Windows 文件资源管理器。");
-    message("已请求在文件资源管理器中显示："+clip.relative);
-  }catch{message("未能打开文件资源管理器，请确认 Windows 启动器仍在运行。",true);}
+  try{resultOf(await desktop.revealVideo(nativeWorkspace,clip.file.revealId));}
+  catch(e){message(e.message,true);}
   finally{button.disabled=false;}
 }
-function localClip(folder,v){
+function localClip(folder,v,sid){
   const parts=typeof v.relative==="string"?v.relative.split("/"):[];
   if(!/^[a-f0-9]{32}$/.test(v.id)||!parts.length||parts.some(k=>!k||k==="."||k==="..")||
      !Number.isSafeInteger(v.size)||v.size<=0||!Number.isFinite(v.modified))return null;
-  const mediaURL=new URL("video/"+v.id,location.href).href;
   return {name:parts.at(-1),webkitRelativePath:folder+"/"+v.relative,type:v.type,
-    size:v.size,lastModified:v.modified,mediaURL,revealId:v.id,
+    size:v.size,lastModified:v.modified,mediaURL:"vfp://app/video/"+sid+"/"+v.id,revealId:v.id,
     slice(start,end){return {async arrayBuffer(){
-      const res=await fetch(mediaURL,{credentials:"omit",mode:"same-origin",
-        cache:"no-store",headers:{Range:"bytes="+start+"-"+(end-1)}});
-      if(res.status!==206)throw new Error("无法读取选中的视频；请确认文件未更改。");
-      const bytes=await res.arrayBuffer();
+      const bytes=new Uint8Array(resultOf(await desktop.sampleVideo(sid,v.id,start,end)));
       if(bytes.byteLength!==end-start)throw new Error("文件读取不完整。");
-      return bytes;
+      return bytes.buffer;
     }};}
   };
 }
@@ -628,7 +631,7 @@ const projectStatus=$("projectStatus"), projectRestoreInfo=$("projectRestoreInfo
 let projectWritable=false, projectFault="", projectConflict=false, restoringProject=false, projectInitialized=false;
 let projectRevision=0, projectTimer=0, projectVersion=0, projectDirty=false, lastProjectTrack=0, projectPending=null, projectSaving=false;
 let projectStoredIds=new Set(), missingProjectActive=null;
-const projectFetch=(route,options={})=>fetch(route,{credentials:"omit",mode:"same-origin",cache:"no-store",...options});
+const shareDirty=value=>{if(desktopMode&&nativeWorkspace)desktop.setDirty(nativeWorkspace,value).catch(()=>{});};
 const clipBaseKey=clip=>JSON.stringify([clip.file.revealId?clip.relative:clip.path,clip.file.size,clip.file.lastModified]);
 function getProjectSource(clip){
   if(!clip?.file.revealId||!clip.key)return null;
@@ -638,7 +641,7 @@ const savedBase=src=>JSON.stringify([src.p,src.z,src.m]);
 const savedKey=src=>JSON.stringify([savedBase(src),src.h]);
 function projectDisplay(text,bad=false,retry=false){
   projectStatus.textContent=text;projectStatus.classList.toggle("error",bad);
-  annProjectStatus.hidden=!localExplorer;annProjectStatus.textContent=text;annProjectStatus.classList.toggle("error",bad);
+  annProjectStatus.hidden=!desktopMode;annProjectStatus.textContent=text;annProjectStatus.classList.toggle("error",bad);
   projectRetry.hidden=!retry;
 }
 function projectSnapshot(){
@@ -654,19 +657,12 @@ function queueProject(ms=320){
   projectTimer=setTimeout(()=>{projectTimer=0;flushProject();},ms);
 }
 function noteProject(){
-  if(!localExplorer||!projectInitialized||restoringProject)return;
+  if(!desktopMode||!projectInitialized||restoringProject)return;
+  if(!projectDirty)shareDirty(true);
   projectDirty=true;projectVersion++;
   if(projectConflict||!projectWritable||projectFault)return;
   if(!projectSaving)projectDisplay("项目：等待保存…");
   queueProject();
-}
-async function projectRequest(route,method,headers,body){
-  const res=await projectFetch(route,{method,headers:{"X-VFP-Intent":"project",...headers},body});
-  if(!res.ok){
-    const detail=await res.json().catch(()=>null);
-    const error=new Error(detail?.message||"无法确认文件是否已保存。");error.code=res.status;throw error;
-  }
-  return res;
 }
 async function flushProject(){
   clearTimeout(projectTimer);projectTimer=0;
@@ -682,25 +678,23 @@ async function flushProject(){
   try{
     for(const f of pending.snapshot.frames){
       if(projectStoredIds.has(f.id)||pending.sent.has(f.id))continue;
-      await projectRequest("project/frame/"+f.id,"PUT",{
-        "Content-Type":"image/png","X-VFP-Revision":String(pending.revision)
-      },pending.blobs.get(f.id));
+      const data=new Uint8Array(await pending.blobs.get(f.id).arrayBuffer());
+      resultOf(await desktop.saveFrame(nativeWorkspace,f.id,pending.revision,data));
       pending.sent.add(f.id);
     }
-    const result=await projectRequest("project/commit","POST",{"Content-Type":"application/json"},JSON.stringify({
+    const ack=resultOf(await desktop.saveProject(nativeWorkspace,{
       revision:pending.revision,commitId:pending.commitId,state:pending.snapshot
     }));
-    const ack=await result.json();
     if(ack.revision!==pending.revision+1)throw new Error("保存版本未确认。");
     projectRevision=ack.revision;projectPending=null;
     projectStoredIds=new Set(pending.snapshot.frames.map(f=>f.id));
-    projectDirty=projectVersion!==pending.version;
+    projectDirty=projectVersion!==pending.version;shareDirty(projectDirty);
     projectDisplay(projectDirty?"项目：等待保存…":"项目：已保存");
   }catch(e){
     projectConflict=e.code===409;
     projectFault=e.message;
     projectDisplay((projectConflict?"项目保存冲突：":"项目保存失败：")+projectFault,true,!projectConflict);
-    if(projectConflict)projectRestoreNote("另一页面已保存新版；本页内容仍在，可先导出 ZIP，再重新启动以恢复已存项目。");
+    if(projectConflict)projectRestoreNote("另一个窗口已保存新版；本窗口内容仍在，可先导出 ZIP，再重新打开目录。");
   }finally{
     projectSaving=false;
     if(projectDirty&&!projectFault)queueProject();
@@ -710,9 +704,8 @@ function projectRestoreNote(text){
   projectRestoreInfo.hidden=!text;projectRestoreInfo.textContent=text;
 }
 async function restoreProjectFrame(f){
-  const res=await projectFetch("project/frame/"+f.id);
-  if(!res.ok)throw new Error("无法读取之前保存的一张截图。");
-  const png=await res.blob(), image=await createImageBitmap(png);
+  const bytes=resultOf(await desktop.loadFrame(nativeWorkspace,f.id));
+  const png=new Blob([new Uint8Array(bytes)],{type:"image/png"}),image=await createImageBitmap(png);
   let thumb;
   try{
     if(image.width!==f.w||image.height!==f.h)throw new Error("截图尺寸与已保存进度不符。");
@@ -726,19 +719,30 @@ async function restoreProjectFrame(f){
               key:savedKey(f.src),file:{revealId:"restored",size:f.src.z,lastModified:f.src.m}};
   append({png,thumb,width:f.w,height:f.h},f.t,f.kind,clip,f.exact,f);
 }
-async function startExplorerMode(){
-  if(!localExplorer)return;
-  el.choose.hidden=true;el.chooseSingle.hidden=true;
-  projectDisplay("项目：正在检查本机目录…");
-  explorerInfo.textContent="正在读取启动时授权的本地目录…";
+async function openDesktopFolder(){
+  if(!desktopMode||nativeOpening||restoringProject||switchBlocked())return;
+  if(projectSaving){message("正在保存项目，请稍等。");return;}
+  if(projectDirty&&projectWritable&&!projectConflict&&!projectFault)await flushProject();
+  if(projectDirty&&!confirm("当前工作仍有未保存的改动。建议先导出 ZIP。仍要打开别的目录吗？"))return;
+  nativeOpening=true;ui();
+  let selected;
+  try{selected=resultOf(await desktop.chooseFolder());}
+  catch(e){message(e.message,true);}
+  finally{nativeOpening=false;ui();}
+  if(!selected)return;
+
+  const {library:data,project,workspaceId}=selected;
   restoringProject=true;el.list.inert=true;
+  clearTimeout(projectTimer);projectTimer=0;projectPending=null;
+  closeMedia(true);clearRows();
+  nativeWorkspace=workspaceId;projectWritable=false;projectFault="";projectConflict=false;projectRevision=0;
+  projectVersion=0;projectDirty=false;projectInitialized=false;projectStoredIds=new Set();missingProjectActive=null;
+  el.prefix.value="";newLabel.value="object";
+  projectRestoreNote("");projectDisplay("项目：正在打开…");
   try{
-    const [rsp,ps]=await Promise.all([projectFetch("library"),projectFetch("project")]);
-    if(!rsp.ok||!ps.ok)throw new Error("无法连接本机助手。");
-    const [data,project]=await Promise.all([rsp.json(),ps.json()]);
     if(typeof data.folder!=="string"||!data.folder||data.folder.includes("/")||!Array.isArray(data.files))throw new Error("目录列表不可读取。");
-    const entries=data.files.map(v=>localClip(data.folder,v)).filter(Boolean);
-    let active=null, restoreFailed=false;
+    const entries=data.files.map(v=>localClip(data.folder,v,nativeWorkspace)).filter(Boolean);
+    let active=null,restoreFailed=false,positionFailed=false;
     if(project.available){
       projectRevision=project.revision;
       active=project.state.active;missingProjectActive=active;
@@ -749,37 +753,47 @@ async function startExplorerMode(){
       }
       projectWritable=!project.readonly&&!restoreFailed;
       if(restoreFailed)projectFault="部分截图无法恢复，已暂停自动保存以保护原项目。请先导出可读的工作。";
-      else if(project.readonly)projectFault="项目目录只读。可以查看/导出，不能自动保存本次修改。";
+      else if(project.readonly)projectFault="项目目录只读。可以查看或导出，不能自动保存。";
     }else projectFault=project.message||"项目不可用。";
     if(entries.length){
       await setVideoLibrary(entries,"directory",active?.src.p);
       if(active&&clips[clipIndex]?.key===savedKey(active.src)&&canSeek()){
         missingProjectActive=null;
-        seekMain(Math.max(0,Math.min(v.duration,active.time)));
-      }else if(active&&clipIndex>=0){closeMedia(false);}
+        const target=Math.max(0,Math.min(v.duration,active.time));
+        if(Math.abs(v.currentTime-target)>.0006) {
+          try { await waitMedia(v,"seeked",()=>!v.seeking,loadCtrl.signal,()=>seekMain(target),4000); }
+          catch { positionFailed=true; }
+        }
+      }else if(active&&clipIndex>=0)closeMedia(false);
     }else{
-      showClipRows();
-      el.placeholder.textContent="目录内没有可读取的原视频。已保存截图仍可打开。";
+      showClipRows();el.placeholder.textContent="没有找到可读取的原视频。已保存截图仍可打开。";
     }
-    if(data.truncated)explorerInfo.textContent+=" 目录很大，仅列出部分视频。";
-    if(!entries.length)explorerInfo.textContent="未找到可读取的原视频；仍可浏览已恢复的截图。";
-    else explorerInfo.textContent+=" 要换目录，请关闭启动窗口后重新启动。";
+    if(data.truncated)explorerInfo.textContent+=" 目录较大，仅列出部分视频。";
+    if(!entries.length)explorerInfo.textContent="没有找到可读取的原视频；仍可浏览已恢复的截图。";
     const paths=new Set(entries.map(f=>f.webkitRelativePath.slice(data.folder.length+1)));
     const missing=new Set(rows.filter(r=>!paths.has(r.projectSource.p)).map(r=>r.projectSource.p));
     if(missingProjectActive)missing.add(missingProjectActive.src.p);
     const restored=project.available&&project.revision?
-      "已恢复："+countProgress(rows)+(active&&!missingProjectActive?"，继续上次播放位置。":"。"):"";
+      "已恢复："+countProgress(rows)+(positionFailed?"，未能恢复上次播放位置。":active&&!missingProjectActive?"，继续上次播放位置。":"。"):"";
     projectRestoreNote(restored+(missing.size?" "+missing.size+" 个原视频缺失或已改动；已有截图和框仍保留。":""));
     projectDisplay(projectFault?"项目："+projectFault:project.revision?"项目：已保存":"项目：自动保存已开启",!!projectFault);
   }catch(e){
-    projectWritable=false;projectFault=e.message;
-    projectDisplay("项目读取失败："+projectFault,true);
-    explorerInfo.textContent="没有加载本机目录。可重新启动，或直接打开 HTML 继续取帧。";
+    projectWritable=false;projectFault=e.message;projectDisplay("项目读取失败："+projectFault,true);
+    explorerInfo.textContent="请检查该目录或选择另一个素材目录。";
   }finally{
     restoringProject=false;projectInitialized=true;projectDirty=false;el.list.inert=false;
-    namesUI();drawMarkers();updateProgressStats();ui();
+    shareDirty(false);namesUI();drawMarkers();updateProgressStats();ui();
   }
 }
+function startDesktop(){
+  if(!desktopMode)return;
+  el.chooseSingle.hidden=true;
+  el.placeholder.textContent="点「打开目录」选择素材。已有项目会自动恢复。";
+  explorerInfo.textContent="打开素材目录开始挑帧。";
+  projectDisplay("未打开项目");
+  ui();
+}
+
 function clipIdentity(clip){
   if(!clip.keyJob)clip.keyJob=(async()=>{
     const f=clip.file,length=Math.min(65536,f.size);
@@ -1430,6 +1444,14 @@ function openAnnMenu(box,x,y){
   const i=annotationRow.boxes.indexOf(box);
   if(i<0)return;
   selectedBox=i;repaintBoxes();
+  if(desktopMode){
+    const row=annotationRow;
+    desktop.annotationMenu(nativeWorkspace).then(result=>{
+      if(resultOf(result)==="delete")deleteAnnotationBox(row,box);
+    }).catch(()=>message("没有打开系统菜单，可从框列表删除。",true))
+      .finally(()=>{if(annotationRow===row)imageBox.focus({preventScroll:true});});
+    return;
+  }
   annMenuTarget={row:annotationRow,box};
   const room=editor.getBoundingClientRect();
   annMenu.hidden=false;
@@ -1621,10 +1643,10 @@ el.clearClip.addEventListener("click",()=>clearScoped(false));
 el.clearDirectory.addEventListener("click",()=>clearScoped(true));
 el.closeClip.addEventListener("click",()=>closeMedia(false));
 el.closeDirectory.addEventListener("click",()=>closeMedia(true));
-el.choose.addEventListener("click",()=>el.directory.click());
+el.choose.addEventListener("click",()=>desktopMode?openDesktopFolder():el.directory.click());
 el.chooseSingle.addEventListener("click",()=>el.source.click());
-el.directory.addEventListener("change",()=>{const all=Array.from(el.directory.files);el.directory.value="";if(!localExplorer)setVideoLibrary(all,"directory");});
-el.source.addEventListener("change",()=>{const all=Array.from(el.source.files);el.source.value="";if(!localExplorer&&all.length)setVideoLibrary(all,"files");});
+el.directory.addEventListener("change",()=>{const all=Array.from(el.directory.files);el.directory.value="";if(!desktopMode)setVideoLibrary(all,"directory");});
+el.source.addEventListener("change",()=>{const all=Array.from(el.source.files);el.source.value="";if(!desktopMode&&all.length)setVideoLibrary(all,"files");});
 el.prevClip.addEventListener("click",()=>chooseNeighbor(-1));
 el.nextClip.addEventListener("click",()=>chooseNeighbor(1));
 el.videoList.addEventListener("click",e=>{
@@ -1633,7 +1655,7 @@ el.videoList.addEventListener("click",e=>{
 });
 el.poster.addEventListener("dragover",e=>{e.preventDefault();el.poster.classList.add("drop");});
 el.poster.addEventListener("dragleave",()=>el.poster.classList.remove("drop"));
-el.poster.addEventListener("drop",e=>{e.preventDefault();el.poster.classList.remove("drop");if(!localExplorer)setVideoLibrary(e.dataTransfer.files,"files");});
+el.poster.addEventListener("drop",e=>{e.preventDefault();el.poster.classList.remove("drop");if(!desktopMode)setVideoLibrary(e.dataTransfer.files,"files");});
 document.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer?.types||[]).includes("Files"))e.preventDefault();});
 document.addEventListener("drop",e=>{if(e.dataTransfer?.files.length)e.preventDefault();});
 el.play.addEventListener("click",togglePlay);
@@ -1647,9 +1669,7 @@ el.download.addEventListener("click",exportAll);
 el.prefix.addEventListener("input",()=>{namesUI();noteProject();});
 newLabel.addEventListener("input",()=>noteProject());
 projectRetry.addEventListener("click",()=>{if(projectWritable&&!projectConflict)flushProject();});
-window.addEventListener("beforeunload",e=>{
-  if(localExplorer&&projectDirty){e.preventDefault();e.returnValue=true;}
-});
+// The desktop window uses a native close confirmation for unsaved projects.
 el.clear.addEventListener("click",()=>{if(confirm("清空全部已选帧？未保存的图片将丢失。")){clearRows();message("列表已清空。");}});
 for(const range of seekControls){
   range.addEventListener("input",()=>{
@@ -1686,6 +1706,9 @@ document.addEventListener("keydown",e=>{
   const element=e.target instanceof Element?e.target:null;
   const editingText=!!element?.closest("input,textarea,select,[contenteditable=true]");
   if(e.isComposing)return;
+  if(desktopMode&&e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==="o"){
+    e.preventDefault();openDesktopFolder();return;
+  }
   if(annotationRow&&e.key==="Alt"&&!e.ctrlKey&&!e.metaKey&&!e.getModifierState("AltGraph")&&!editingText){
     e.preventDefault();annAlt=true;annCursor();return;
   }
@@ -1729,7 +1752,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key.toLowerCase()==="f"){e.preventDefault();if(!e.repeat)toggleFullscreen();}
 });
 ui();
-startExplorerMode();
+startDesktop();
 })();
 </script>
 </body>

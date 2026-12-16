@@ -1,4 +1,7 @@
+/dist/
+/node_modules/
 /runtime/
-/video-frame-picker-*.zip
-/python-*-embed-*.zip
+/VideoFramePicker*.zip
+/electron-v*.zip
+/electron-v*.zip.sha256
 __pycache__/
