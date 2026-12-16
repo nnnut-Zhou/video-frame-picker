@@ -134,7 +134,10 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .poster.annotating:not(.loaded){height:clamp(16rem,calc(100dvh - 230px),65rem)}
 .poster.annotating>#placeholder{visibility:hidden}
 #playerPanel:fullscreen .poster.annotating{position:absolute;inset:0;width:100%;height:100%;min-height:0}
-#playerPanel.is-annotating .immersive-shell>:is(.edge-trigger,.drawer,.immersive-timeline){display:none}
+#playerPanel.is-annotating .immersive-shell>:is(.edge-trigger,.drawer){display:none}
+#playerPanel.is-annotating .immersive-timeline.is-open{pointer-events:none}
+#playerPanel:fullscreen.is-annotating #annotator{z-index:auto}
+#playerPanel:fullscreen.is-annotating .ann-toolbar{z-index:4}
 #playerPanel.is-annotating .immersive-status{top:.7rem}
 #annotator{position:absolute;inset:0;z-index:1;overflow:hidden;color:var(--ink)}
 .ann-viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none}
@@ -185,7 +188,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.10</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.11</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
@@ -340,7 +343,7 @@ function ui() {
   el.play.disabled=!valid||busy;
   for(const range of seekControls)range.disabled=!canSeek()||busy;
   for(const track of markerTracks)track.inert=busy;
-  $("bottomEdge").disabled=!clips.length;
+  $("bottomEdge").disabled=!canSeek()||!el.poster.classList.contains("loaded");
   el.fullscreen.disabled=!document.fullscreenEnabled||(!valid&&!annotationRow&&!document.fullscreenElement);
   el.capture.disabled=!valid||v.seeking||busy;
   el.capture.title=v.paused?"截帧后在播放器直接框选（S）":"先暂停再截帧（S）";
@@ -349,7 +352,7 @@ function ui() {
   el.download.disabled=!rows.length||busy; el.clear.disabled=!rows.length||busy;
   el.cancel.hidden=!job; el.cancel.disabled=!!job?.signal.aborted; el.progress.hidden=!job;
   el.stats.textContent="全部暂存："+rows.length+" 张"+(rows.length?" · "+size(sum):"");
-  el.empty.hidden=!!rows.length;paintPauseTools();
+  el.empty.hidden=!!rows.length;paintPauseTools();syncBottomVisibility();
 }
 function clock(){
   const seconds=scrubbing?Number(scrubbing.value):v.currentTime;
@@ -817,7 +820,7 @@ const leftDrawer=setupDrawer("leftEdge","optionsDrawer","leftPin","leftClose");
 const rightDrawer=setupDrawer("rightEdge","framesDrawer","rightPin","rightClose");
 
 const bottomEdge=$("bottomEdge"), immersiveTimeline=$("immersiveTimeline");
-let bottomTimer=0, bottomUntil=0, scrubPointer=null;
+let bottomTimer=0, bottomUntil=0, scrubPointer=null, bottomHeld=false;
 const ARROW_TIMELINE_MS=1500;
 function setBottomOpen(on){
   immersiveTimeline.inert=!on;
@@ -825,9 +828,30 @@ function setBottomOpen(on){
   immersiveTimeline.setAttribute("aria-hidden",String(!on));
   bottomEdge.setAttribute("aria-expanded",String(on));
 }
+const hasBottomSource=()=>immersive&&canSeek()&&el.poster.classList.contains("loaded");
+const playbackStopped=()=>v.paused||v.ended;
+function syncBottomVisibility(){
+  const available=hasBottomSource();
+  if(available&&playbackStopped()){
+    if(!bottomHeld){
+      bottomHeld=true;
+      clearTimeout(bottomTimer);bottomTimer=0;bottomUntil=0;
+      if(immersiveTimeline.inert)setBottomOpen(true);
+    }
+    return;
+  }
+  if(!available){
+    if(bottomHeld||!immersiveTimeline.inert)resetBottom();
+    return;
+  }
+  if(bottomHeld){
+    bottomHeld=false;
+    showBottom(ARROW_TIMELINE_MS);
+  }
+}
 function scheduleBottomClose(){
-  clearTimeout(bottomTimer);
-  if(!immersive||immersiveTimeline.inert)return;
+  clearTimeout(bottomTimer);bottomTimer=0;
+  if(!hasBottomSource()||playbackStopped()||immersiveTimeline.inert)return;
   if(scrubPointer!==null||immersiveTimeline.matches(":hover")||bottomEdge.matches(":hover")||
      immersiveTimeline.contains(document.activeElement)||document.activeElement===bottomEdge)return;
   const remaining=bottomUntil-performance.now();
@@ -835,14 +859,16 @@ function scheduleBottomClose(){
   else bottomTimer=setTimeout(scheduleBottomClose,remaining+10);
 }
 function showBottom(ms){
-  if(!immersive)return;
+  if(!hasBottomSource())return;
+  if(playbackStopped()){syncBottomVisibility();return;}
   bottomUntil=Math.max(bottomUntil,performance.now()+ms);
-  setBottomOpen(true);
+  if(immersiveTimeline.inert)setBottomOpen(true);
   scheduleBottomClose();
 }
 function resetBottom(){
-  clearTimeout(bottomTimer);
+  clearTimeout(bottomTimer);bottomTimer=0;
   bottomUntil=0;
+  bottomHeld=false;
   scrubPointer=null;
   scrubbing=null;
   setBottomOpen(false);
