@@ -129,43 +129,51 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .pause-info{line-height:1.24;text-align:right}
 .pause-info strong,.pause-info small{display:block}
 .pause-info small{font-size:.72rem}
-.poster.annotating{height:clamp(24rem,calc(100vh - 115px),65rem);height:clamp(24rem,calc(100dvh - 115px),65rem)}
-.poster.annotating>video,.poster.annotating>#placeholder{visibility:hidden}
+/* The annotation viewport and the video share the very same fitted stage.
+   Only an opaque snapshot covers the paused video, never the editor controls. */
+.poster.annotating:not(.loaded){height:clamp(16rem,calc(100dvh - 230px),65rem)}
+.poster.annotating>#placeholder{visibility:hidden}
 #playerPanel:fullscreen .poster.annotating{position:absolute;inset:0;width:100%;height:100%;min-height:0}
 #playerPanel.is-annotating .immersive-shell>:is(.edge-trigger,.drawer,.immersive-timeline){display:none}
-#playerPanel.is-annotating .immersive-status{top:4.5rem}
-#annotator{position:absolute;inset:0;z-index:1;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;background:#121a24;color:var(--ink)}
-.ann-head{padding:.38rem .55rem;border-bottom:1px solid #324253;flex-wrap:nowrap;min-width:0;gap:.38rem .6rem}
-.ann-head>div:first-child{min-width:0;flex:1}
-.ann-head h2{font-size:.96rem;line-height:1.25;margin:0}
-.ann-head h2 span{color:var(--mint)}
-.ann-options{gap:.35rem .55rem;justify-content:flex-end}
-#annotationDone{padding:.36rem .47rem;font-size:.84rem}
-.ann-options label{display:flex;gap:.4rem;align-items:center;white-space:nowrap}
-.ann-options input{width:clamp(6rem,13vw,11rem)}
-#annotationInfo,#annClipSummary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem}
-#annClipSummary{color:#c1dbc9}
-.ann-zoom{gap:.3rem}
-.ann-zoom button{padding:.34rem .5rem}
-.ann-zoom button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#25413b}
-.ann-zoom output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
-.ann-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(12rem,15%);gap:.58rem;padding:.55rem;min-height:0}
-.ann-viewport{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none;background:#080b10;border-radius:6px;user-select:none}
+#playerPanel.is-annotating .immersive-status{top:.7rem}
+#annotator{position:absolute;inset:0;z-index:1;overflow:hidden;color:var(--ink)}
+.ann-viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none}
+#annotator.frame-cover .ann-viewport{background:#080b10}
+#playerPanel:fullscreen #annotator.frame-cover .ann-viewport{background:#06090e}
 .ann-viewport:has(#annotationCanvas:focus-visible){outline:2px solid var(--mint);outline-offset:-2px}
 #annotationCanvas{position:absolute;display:block;cursor:crosshair;outline:none}
 .ann-viewport.pan,.ann-viewport.pan #annotationCanvas,.ann-viewport.pan .ann-box{cursor:grab}
 .ann-viewport.panning,.ann-viewport.panning #annotationCanvas,.ann-viewport.panning .ann-box{cursor:grabbing}
+.ann-toolbar{position:absolute;z-index:2;top:.62rem;right:.72rem;width:min(22rem,calc(100% - 1rem));max-height:calc(100% - 1rem);overflow:auto;overscroll-behavior:contain;padding:.46rem;background:#182630f2;border:1px solid #50738a;border-radius:9px;box-shadow:0 6px 25px #0007}
+.ann-toolbar button,.ann-sidebar summary{touch-action:manipulation}
+.ann-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.36rem}
+.ann-head h2{font-size:.86rem;line-height:1.25;margin:0;white-space:nowrap;color:var(--mint)}
+#annGrip{cursor:grab;touch-action:none;user-select:none;padding:.31rem .37rem;display:grid;place-items:center}
+#annGrip svg{width:1rem;height:1rem;fill:currentColor}
+#annGrip.is-dragging{cursor:grabbing}
+#annotationDone{padding:.33rem .46rem;font-size:.79rem}
+.ann-options{gap:.32rem .45rem;margin-top:.36rem}
+.ann-options label{display:flex;gap:.35rem;align-items:center;min-width:0;font-size:.79rem}
+.ann-options input{width:min(11rem,48vw);padding:.23rem .36rem}
+#annotationInfo,#annClipSummary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.69rem}
+#annClipSummary{color:#c1dbc9}
+.ann-zoom{gap:.26rem}
+.ann-zoom button{padding:.28rem .38rem;font-size:.76rem}
+.ann-zoom button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#25413b}
+.ann-zoom output{min-width:4ch;text-align:right;font-size:.78rem;font-variant-numeric:tabular-nums}
+.ann-sidebar{margin-top:.27rem;font-size:.78rem}
+.ann-sidebar summary{cursor:pointer;color:var(--muted)}
+.ann-box{cursor:grab}
+.ann-viewport.panning,.ann-viewport.panning #annotationCanvas,.ann-viewport.panning .ann-box{cursor:grabbing}
 .ann-box{fill:#8ef0ad2b;stroke:#95ffd0;stroke-width:2;vector-effect:non-scaling-stroke;cursor:move}
 .ann-box.selected{fill:#f9c65c33;stroke:#ffd26e}
 .ann-box.drafting{fill:#84cff933;stroke:#84cff9;pointer-events:none}
-.ann-sidebar{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
-.ann-sidebar p{margin:.45rem 0 .2rem}
-#annotationList{display:grid;gap:.28rem;margin-top:.35rem}
+.ann-sidebar p{margin:.37rem 0 .1rem}
+#annotationList{display:grid;gap:.25rem;margin-top:.28rem}
 .ann-row{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.25rem;align-items:center}
 .ann-row input,.ann-row button{font-size:.81rem;padding:.28rem .37rem}
-@media(max-width:850px){.ann-head{flex-wrap:wrap}.ann-head>div:first-child{order:0}.ann-options{order:2;width:100%}#annotationDone{order:1}#playerPanel.is-annotating .immersive-status{top:6.5rem}}
-@media(max-width:680px){.ann-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(4.5rem,17dvh)}.ann-options{justify-content:flex-start}.ann-sidebar p{font-size:.78rem}.pause-tools{gap:.24rem .4rem}.pause-info strong{font-size:.79rem}}
-@media(max-width:420px){#playerPanel.is-annotating .immersive-status{top:8rem}.ann-options input{padding:.27rem .36rem}.ann-options{gap:.25rem .45rem}}
+@media(max-width:440px){.pause-tools{gap:.24rem .4rem}.pause-info strong{font-size:.79rem}.ann-toolbar{width:min(19rem,calc(100% - 1rem))}}
+
 
 @media(prefers-reduced-motion:reduce){.normal-status,.immersive-status{transition:none}}
 
@@ -177,7 +185,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.9</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.10</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
@@ -187,30 +195,33 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
   <button class="primary" type="button" id="pauseCapture" aria-controls="annotator">截帧并标注 <kbd>S</kbd></button>
 </aside>
 <section id="annotator" aria-labelledby="annotationTitle" hidden>
-<div class="ann-head headerline"><div><h2 id="annotationTitle"><span>标注中</span> · 矩形框</h2><div id="annotationInfo" class="soft"></div><div id="annClipSummary" class="soft"></div></div>
-<div class="ann-options line">
-  <label>新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label>
-  <div class="line ann-zoom" role="group" aria-label="标注图像缩放及平移">
-    <button type="button" id="annZoomOut" aria-label="缩小" title="缩小">−</button>
-    <output id="annZoomReadout" aria-label="当前缩放比例">100%</output>
-    <button type="button" id="annZoomIn" aria-label="放大" title="放大">+</button>
-    <button type="button" id="annFit" title="将整张图片放入工作区">适应</button>
-    <button type="button" id="annActual" title="每个原图像素对应一个浏览器像素">100%</button>
-    <button type="button" id="annHand" aria-pressed="false" title="开启后拖动平移，不会画框">平移</button>
-  </div>
-</div>
-<button class="primary" id="annotationDone" type="button" title="完成后才能继续播放、跳转或切换视频">完成标注 <kbd>Esc</kbd></button></div>
-<div class="ann-grid">
-<div id="annViewport" class="ann-viewport"><svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg></div>
-<div class="ann-sidebar"><strong id="annotationCount">还没有框</strong><div id="annotationList"></div><p class="soft">拖空白区域画框，拖已有框可移动。按 Shift 可从已有框上画新框。</p><p class="soft">滚轮围绕鼠标缩放；按住空格拖动，或开启「平移」。选中画布后也可用方向键平移。完成后可继续播放、跳转或切换视频。</p></div>
-</div>
+  <div id="annViewport" class="ann-viewport" aria-describedby="annKeys"><svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg></div>
+  <aside class="ann-toolbar" id="annToolbar" aria-label="浮动标注工具">
+    <div class="ann-head">
+      <button id="annGrip" type="button" aria-label="拖动标注工具条" title="拖动工具条；也可用方向键移动、按 Home 恢复位置"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="3" r="1.25"/><circle cx="10" cy="3" r="1.25"/><circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="6" cy="13" r="1.25"/><circle cx="10" cy="13" r="1.25"/></svg></button>
+      <div><h2 id="annotationTitle">标注中 · 矩形框</h2><div id="annotationInfo" class="soft"></div><div id="annClipSummary" class="soft"></div></div>
+      <button class="primary" id="annotationDone" type="button" title="完成后才能继续播放、跳转或切换视频">完成 <kbd>W</kbd></button>
+    </div>
+    <div class="ann-options line">
+      <label>新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label>
+      <div class="line ann-zoom" role="group" aria-label="标注图像缩放及平移">
+        <button type="button" id="annZoomOut" aria-label="缩小" title="缩小">−</button>
+        <output id="annZoomReadout" aria-label="当前缩放比例">100%</output>
+        <button type="button" id="annZoomIn" aria-label="放大" title="放大">+</button>
+        <button type="button" id="annFit" title="将整张图片放入工作区">适应</button>
+        <button type="button" id="annActual" title="每个原图像素对应一个浏览器像素">100%</button>
+        <button type="button" id="annHand" aria-pressed="false" title="开启后拖动平移，不会画框">平移</button>
+      </div>
+    </div>
+    <details class="ann-sidebar" id="annDetails"><summary>框列表 · <span id="annotationCount">还没有框</span></summary><div id="annotationList"></div><p class="soft" id="annKeys">拖空白画框，拖旧框移动。滚轮围绕鼠标缩放；按住 Alt 拖动平移，不会改框。W / Esc 完成。</p></details>
+  </aside>
 </section>
 </div>
 <div class="controls" id="playControls">
 <div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span id="normalClipSummary" class="clip-summary">未打开视频</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>截帧并标注 <kbd>S</kbd></button></div>
 <input type="range" id="timeline" aria-label="视频进度" min="0" max="1" value="0" step="0.001" disabled>
 <div class="markers" id="markers" aria-label="已取帧标记"></div>
-<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · ← / → 跳转 1 秒 · <kbd>S</kbd> 暂停后截帧并标注 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span></div>
+<div class="line keys-and-status"><span class="soft">空格 播放/暂停 · A / D 或 ← / → 跳转 1 秒 · <kbd>S</kbd> 暂停后截帧并标注 · <kbd>F</kbd> 全屏 · <kbd>L</kbd> / <kbd>R</kbd> 全屏侧栏 · Esc 退出</span></div>
 </div>
 
 <div class="normal-status" id="normalStatus"><span id="notice" class="notice soft" role="status" aria-live="polite"></span></div>
@@ -221,7 +232,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
   <button type="button" class="edge-trigger bottom-edge" id="bottomEdge" aria-label="显示底部进度条" aria-controls="immersiveTimeline" aria-expanded="false"><span>进度</span></button>
   <aside class="drawer" id="optionsDrawer" inert aria-hidden="true" aria-labelledby="optionsTitle">
     <div class="drawer-head"><h2 id="optionsTitle">选项</h2><div class="line"><button type="button" id="leftPin" aria-pressed="false">固定</button><button type="button" id="leftClose" aria-label="收起左侧面板">收起</button></div></div>
-    <div class="drawer-body" id="leftSlot"><p class="drawer-help">空格 播放 / 暂停 · S 暂停后截帧并标注 · F / Esc 退出 · ← / → 跳 1 秒</p></div>
+    <div class="drawer-body" id="leftSlot"><p class="drawer-help">空格 播放 / 暂停 · S 暂停后截帧并标注 · F / Esc 退出 · A / D 或 ← / → 跳 1 秒</p></div>
   </aside>
   <aside class="drawer drawer-right" id="framesDrawer" inert aria-hidden="true" aria-labelledby="framesTitle">
     <div class="drawer-head"><h2 id="framesTitle">已取帧</h2><div class="line"><button type="button" id="rightPin" aria-pressed="false">固定</button><button type="button" id="rightClose" aria-label="收起右侧面板">收起</button></div></div>
@@ -905,7 +916,7 @@ async function takeOne(){
   }
   if(!row)return;
   lastPausedCapture={url:srcURL,position,row};
-  openAnnotation(row);
+  openAnnotation(row,true);
   message(duplicate?"这一帧已取过，继续标注。":"截帧成功："+format(t)+" · 可直接标注");
 }
 async function seekWorker(worker,target,signal){
@@ -1003,13 +1014,66 @@ async function exportAll(){
 }
 const editor=$("annotator"), imageBox=$("annotationCanvas"), annImage=$("annotationImage"), annBoxes=$("annotationBoxes"), annList=$("annotationList"), newLabel=$("newLabel");
 const annViewport=$("annViewport"), annHand=$("annHand"), annZoomReadout=$("annZoomReadout");
-let annotationRow=null, annotationURL=null, annDrag=null, selectedBox=-1, annView=null, annSpace=false;
+const annToolbar=$("annToolbar"), annGrip=$("annGrip");
+let annotationRow=null, annotationURL=null, annDrag=null, selectedBox=-1, annView=null, annSpace=false, annAlt=false, annReady=false;
+let annBarPosition=null, annBarDrag=null;
+function placeAnnBar(position){
+  if(editor.hidden)return;
+  const room=annViewport.getBoundingClientRect(), box=annToolbar.getBoundingClientRect();
+  const limits=(start,length,screen,size)=>{
+    const margin=Math.min(6,Math.max(0,(length-size)/2));
+    const a=Math.max(margin,-start), b=Math.min(length-margin,screen-start)-size;
+    return b>=a?[a,b]:[margin,Math.max(margin,length-size-margin)];
+  };
+  const [xmin,xmax]=limits(room.left,room.width,innerWidth,box.width);
+  const [ymin,ymax]=limits(room.top,room.height,innerHeight,box.height);
+  annBarPosition={x:Math.max(xmin,Math.min(xmax,position.x)),y:Math.max(ymin,Math.min(ymax,position.y))};
+  Object.assign(annToolbar.style,{left:annBarPosition.x+"px",right:"auto",top:annBarPosition.y+"px"});
+}
+function resetAnnBar(){
+  annBarPosition=null;
+  for(const name of ["left","right","top"])annToolbar.style.removeProperty(name);
+}
+function currentAnnBar(){
+  const room=annViewport.getBoundingClientRect(), box=annToolbar.getBoundingClientRect();
+  return {x:box.left-room.left,y:box.top-room.top};
+}
+annGrip.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
+annGrip.addEventListener("pointerdown",e=>{
+  if(e.button!==0||annBarDrag)return;
+  e.preventDefault();
+  annGrip.focus({preventScroll:true});
+  const box=annToolbar.getBoundingClientRect();
+  annBarDrag={id:e.pointerId,dx:e.clientX-box.left,dy:e.clientY-box.top};
+  annGrip.setPointerCapture(e.pointerId);annGrip.classList.add("is-dragging");
+});
+annGrip.addEventListener("pointermove",e=>{
+  if(annBarDrag?.id!==e.pointerId)return;
+  const room=annViewport.getBoundingClientRect();
+  placeAnnBar({x:e.clientX-room.left-annBarDrag.dx,y:e.clientY-room.top-annBarDrag.dy});
+});
+function endAnnBarDrag(e){
+  if(annBarDrag?.id!==e.pointerId)return;
+  annBarDrag=null;annGrip.classList.remove("is-dragging");
+  if(annGrip.hasPointerCapture(e.pointerId))annGrip.releasePointerCapture(e.pointerId);
+}
+for(const type of ["pointerup","pointercancel","lostpointercapture"])annGrip.addEventListener(type,endAnnBarDrag);
+annGrip.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==="Home"){e.preventDefault();resetAnnBar();return;}
+  const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(!keys[e.key])return;
+  e.preventDefault();
+  const at=currentAnnBar(), [dx,dy]=keys[e.key], step=e.shiftKey?32:12;
+  placeAnnBar({x:at.x+dx*step,y:at.y+dy*step});
+});
 function annFitScale(){
-  return Math.min(annViewport.clientWidth/annotationRow.width,annViewport.clientHeight/annotationRow.height);
+  const room=annViewport.getBoundingClientRect();
+  return Math.min(room.width/annotationRow.width,room.height/annotationRow.height);
 }
 function refreshAnnView(){
   if(!annView||!annotationRow)return;
-  const {scale}=annView, w=annViewport.clientWidth, h=annViewport.clientHeight;
+  const {scale}=annView, {width:w,height:h}=annViewport.getBoundingClientRect();
   const iw=annotationRow.width*scale, ih=annotationRow.height*scale;
   const fitAxis=(pos,room,content)=>content<=room?(room-content)/2:Math.max(room-content,Math.min(0,pos));
   annView.x=fitAxis(annView.x,w,iw);annView.y=fitAxis(annView.y,h,ih);
@@ -1019,7 +1083,7 @@ function refreshAnnView(){
 }
 function resetAnnView(fit){
   if(!annotationRow||editor.hidden)return;
-  const w=annViewport.clientWidth,h=annViewport.clientHeight;
+  const {width:w,height:h}=annViewport.getBoundingClientRect();
   if(!w||!h)return;
   const scale=fit?annFitScale():1;
   annView={scale,fit,w,h,x:(w-annotationRow.width*scale)/2,y:(h-annotationRow.height*scale)/2};
@@ -1038,17 +1102,28 @@ function panAnn(dx,dy){
   annView.x+=dx;annView.y+=dy;annView.fit=false;refreshAnnView();
 }
 function annCursor(){
-  annViewport.classList.toggle("pan",annSpace||annHand.getAttribute("aria-pressed")==="true");
+  annViewport.classList.toggle("pan",annSpace||annAlt||annHand.getAttribute("aria-pressed")==="true");
   annViewport.classList.toggle("panning",annDrag?.type==="pan");
 }
-new ResizeObserver(()=>{
-  if(!annView||editor.hidden)return;
-  const w=annViewport.clientWidth,h=annViewport.clientHeight;
+const annLayoutObserver=new ResizeObserver(()=>{
+  if(editor.hidden)return;
+  if(annBarPosition)placeAnnBar(annBarPosition);
+  if(!annView)return;
+  const {width:w,height:h}=annViewport.getBoundingClientRect();
   if(!w||!h||(w===annView.w&&h===annView.h))return;
   if(annView.fit){resetAnnView(true);return;}
   annView.x+=(w-annView.w)/2;annView.y+=(h-annView.h)/2;
   annView.w=w;annView.h=h;refreshAnnView();
-}).observe(annViewport);
+});
+annLayoutObserver.observe(annViewport);
+annLayoutObserver.observe(annToolbar);
+annImage.addEventListener("load",()=>{
+  if(!annotationRow||!annotationURL||annImage.getAttribute("href")!==annotationURL)return;
+  annReady=true;editor.classList.add("frame-cover");
+});
+annImage.addEventListener("error",()=>{
+  if(annotationRow&&annotationURL)message("无法显示这张截帧；原图片仍在列表中。",true);
+});
 $("annFit").addEventListener("click",()=>resetAnnView(true));
 $("annActual").addEventListener("click",()=>resetAnnView(false));
 $("annZoomIn").addEventListener("click",()=>zoomAnn(1.25));
@@ -1066,7 +1141,7 @@ annViewport.addEventListener("wheel",e=>{
 },{passive:false});
 const svgTag=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
 const safeLabel=value=>value.trim().slice(0,80)||"object";
-function openAnnotation(r){
+function openAnnotation(r,currentFrame=false){
   if(annotationRow){
     if(annotationRow===r)imageBox.focus({preventScroll:true});
     else message("请先完成当前帧的标注。",true);
@@ -1074,19 +1149,22 @@ function openAnnotation(r){
   }
   if(switchBlocked())return;
   if(!v.paused)v.pause();
-  scrubbing=null;annotationRow=r;selectedBox=-1;annDrag=null;annView=null;annSpace=false;
+  scrubbing=null;annotationRow=r;selectedBox=-1;annDrag=null;annView=null;annSpace=false;annAlt=false;annReady=false;
   r.removeButton.disabled=true;
   annHand.setAttribute("aria-pressed","false");annCursor();
   annotationURL=URL.createObjectURL(r.blob);
   imageBox.setAttribute("viewBox","0 0 "+r.width+" "+r.height);
   annImage.setAttribute("width",r.width);annImage.setAttribute("height",r.height);
-  annImage.setAttribute("href",annotationURL);
+  editor.classList.toggle("frame-cover",!currentFrame);
   const info=$("annotationInfo");
   info.title=info.textContent=r.sourcePath+" · "+format(r.time)+" · "+r.width+" × "+r.height;
   el.poster.classList.add("annotating");playerPanel.classList.add("is-annotating");
   editor.hidden=false;
-  if(!immersive)el.poster.scrollIntoView({block:"nearest"});
-  updateAnnotation();resetAnnView(true);imageBox.focus({preventScroll:true});clock();ui();
+  if(!immersive&&!currentFrame)el.poster.scrollIntoView({block:"nearest"});
+  updateAnnotation();resetAnnView(true);
+  if(annBarPosition)placeAnnBar(annBarPosition);
+  annImage.setAttribute("href",annotationURL);
+  imageBox.focus({preventScroll:true});clock();ui();
 }
 function updateAnnotation(){
   if(!annotationRow)return;
@@ -1137,8 +1215,8 @@ function rectFrom(a,b,label){
   return {x1:Math.min(a.x,b.x),y1:Math.min(a.y,b.y),x2:Math.max(a.x,b.x),y2:Math.max(a.y,b.y),label};
 }
 annViewport.addEventListener("pointerdown",e=>{
-  if(!annotationRow||!annView||annDrag||e.button!==0)return;
-  if(annSpace||annHand.getAttribute("aria-pressed")==="true"){
+  if(!annotationRow||!annReady||!annView||annDrag||e.button!==0)return;
+  if(annSpace||annAlt||e.altKey||annHand.getAttribute("aria-pressed")==="true"){
     e.preventDefault();imageBox.focus({preventScroll:true});
     annDrag={type:"pan",id:e.pointerId,x:e.clientX,y:e.clientY};
     annViewport.setPointerCapture(e.pointerId);annCursor();return;
@@ -1206,10 +1284,15 @@ imageBox.addEventListener("keydown",e=>{
     e.preventDefault();annotationRow.boxes.splice(selectedBox,1);selectedBox=-1;updateAnnotation();
   }
 });
-function clearAnnSpace(){if(annSpace){annSpace=false;annCursor();}}
-document.addEventListener("keyup",e=>{if(e.code==="Space")clearAnnSpace();});
-window.addEventListener("blur",clearAnnSpace);
-imageBox.addEventListener("blur",clearAnnSpace);
+function clearAnnGrabs(){
+  if(annSpace||annAlt){annSpace=false;annAlt=false;annCursor();}
+}
+document.addEventListener("keyup",e=>{
+  if(e.key==="Alt"&&annAlt){e.preventDefault();annAlt=false;annCursor();}
+  if(e.code==="Space"&&annSpace){annSpace=false;annCursor();}
+});
+window.addEventListener("blur",clearAnnGrabs);
+imageBox.addEventListener("blur",clearAnnGrabs);
 function finishAnnotation(){
   if(!annotationRow)return;
   if(annDrag){
@@ -1217,7 +1300,11 @@ function finishAnnotation(){
     if(annViewport.hasPointerCapture(id))annViewport.releasePointerCapture(id);
   }
   annotationRow.removeButton.disabled=false;
-  annDrag=null;annView=null;annSpace=false;annCursor();annImage.removeAttribute("href");
+  if(annBarDrag){
+    endAnnBarDrag({pointerId:annBarDrag.id});
+  }
+  annDrag=null;annView=null;annReady=false;clearAnnGrabs();annCursor();annImage.removeAttribute("href");
+  editor.classList.remove("frame-cover");
   if(annotationURL)URL.revokeObjectURL(annotationURL);
   annotationRow=null;annotationURL=null;editor.hidden=true;
   el.poster.classList.remove("annotating");playerPanel.classList.remove("is-annotating");
@@ -1282,10 +1369,18 @@ if(typeof v.requestVideoFrameCallback==="function"){
   v.requestVideoFrameCallback(cb);
 }
 document.addEventListener("keydown",e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+  const element=e.target instanceof Element?e.target:null;
+  const editingText=!!element?.closest("input,textarea,select,[contenteditable=true]");
+  if(e.isComposing)return;
+  if(annotationRow&&e.key==="Alt"&&!e.ctrlKey&&!e.metaKey&&!e.getModifierState("AltGraph")&&!editingText){
+    e.preventDefault();annAlt=true;annCursor();return;
+  }
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  const action=e.key.toLowerCase();
   if(annotationRow){
-    if(e.key==="Escape"){e.preventDefault();finishAnnotation();}
-    else if(e.key.toLowerCase()==="f"&&!e.repeat&&!(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable=true]"))){
+    if(e.key==="Escape"||(action==="w"&&!editingText&&!e.repeat)){
+      e.preventDefault();finishAnnotation();
+    }else if(action==="f"&&!e.repeat&&!editingText){
       e.preventDefault();toggleFullscreen();
     }
     return;
@@ -1295,18 +1390,17 @@ document.addEventListener("keydown",e=>{
     if(job){e.preventDefault();el.cancel.click();}
     return;
   }
-  const target=e.target;
-  const element=target instanceof Element?target:null;
-  if(element!==el.timeline&&element!==fullSeek&&element?.closest("input,textarea,select,[contenteditable=true]"))return;
-  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
-    if(!canSeek())return;
+  const seekBar=element===el.timeline||element===fullSeek;
+  if(editingText&&!seekBar)return;
+  const forward=e.key==="ArrowRight"||action==="d", backward=e.key==="ArrowLeft"||action==="a";
+  if(forward||backward){
+    if(!canSeek()||switchBlocked())return;
     e.preventDefault();
     scrubbing=null;
-    seekMain(v.currentTime+(e.key==="ArrowRight"?1:-1));
+    seekMain(v.currentTime+(forward?1:-1));
     showBottom(ARROW_TIMELINE_MS);
     return;
   }
-  const action=e.key.toLowerCase();
   if(action==="f"&&immersive){e.preventDefault();if(!e.repeat)toggleFullscreen();return;}
   if(immersive&&(action==="l"||action==="r")){
     e.preventDefault();if(!e.repeat)(action==="l"?leftDrawer:rightDrawer).toggleKeyboard();return;
