@@ -80,15 +80,35 @@
 @media(hover:none){.edge-trigger.bottom-edge{left:50%;right:auto;transform:translateX(-50%);width:5rem;height:29px}}
 @media(max-width:455px){.immersive-timeline{width:calc(100vw - 4.6rem);padding:.45rem .55rem .32rem}}
 @media(prefers-reduced-motion:reduce){.immersive-timeline,.immersive-timeline.is-open{transition:none}}
+
+#fileInfo{flex:1;min-width:12rem;max-width:none}
+#chooseSingle{font-size:.82rem;padding:.4rem .55rem}
+#placeholder{white-space:pre-line}
+#playerPanel:fullscreen .poster{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+#playerPanel:fullscreen #playControls{display:none}
+#playerPanel:fullscreen,.immersive-shell{overflow:clip}
+.drawer-help{font-size:.79rem;margin:0;padding:.25rem .1rem;color:var(--muted)}
+.library-list{list-style:none;margin:.65rem 0 0;padding:0;max-height:38vh;overflow-y:auto;display:grid;gap:.32rem}
+.library-list li{min-width:0}
+.clip-option{width:100%;text-align:left;display:block;white-space:normal;overflow-wrap:anywhere;font-size:.87rem;padding:.43rem .57rem}
+.clip-option[aria-current="true"]{background:#27473f;border-color:#8fe5c8;color:#e6fff6;font-weight:700}
+.clip-option.failed::after{content:" · 无法播放";color:var(--err);font-size:.75rem;font-weight:400}
+.source-name{display:block;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+.immersive-timeline{width:min(64rem,calc(100vw - 5rem))}
+.timeline-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem}
+.timeline-controls button{padding:.33rem .48rem;font-size:.8rem}
+.immersive-timeline input{height:1.65rem}
+.immersive-shell:has(.immersive-timeline.is-open) .immersive-status{bottom:5.5rem}
+@media(max-width:455px){.timeline-controls{gap:.23rem}.timeline-controls button{padding:.22rem .24rem;font-size:.69rem}.immersive-timeline{width:calc(100vw - 4.4rem)}}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.4</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.5</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
-<div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" id="choose">打开本地视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
-<div class="poster" id="poster"><video id="mainVideo" playsinline preload="auto" aria-label="本地视频预览"></video><div class="soft" id="placeholder">选择或拖入视频文件<br>推荐 MP4（H.264）</div></div>
+<div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span></div>
+<div class="poster" id="poster"><video id="mainVideo" playsinline preload="auto" aria-label="本地视频预览"></video><div class="soft" id="placeholder">打开本地视频目录，或拖入视频文件<br>推荐 MP4（H.264）</div></div>
 <div class="controls" id="playControls">
 <div class="line"><button id="play" type="button" disabled>播放</button><span class="time" id="position">00:00.000 / 00:00.000</span><span class="spacer"></span><a class="soft tools-link" href="#workspaceActions">批量 / 保存 ↓</a><button id="fullscreen" type="button" aria-pressed="false" title="全屏仍可取帧" disabled>全屏</button><button class="primary" id="capture" type="button" disabled>取当前帧 <kbd>S</kbd></button></div>
 <input type="range" id="timeline" aria-label="视频进度" min="0" max="1" value="0" step="0.001" disabled>
@@ -102,7 +122,7 @@
   <button type="button" class="edge-trigger bottom-edge" id="bottomEdge" aria-label="显示底部进度条" aria-controls="immersiveTimeline" aria-expanded="false"><span>进度</span></button>
   <aside class="drawer" id="optionsDrawer" inert aria-hidden="true" aria-labelledby="optionsTitle">
     <div class="drawer-head"><h2 id="optionsTitle">选项</h2><div class="line"><button type="button" id="leftPin" aria-pressed="false">固定</button><button type="button" id="leftClose" aria-label="收起左侧面板">收起</button></div></div>
-    <div class="drawer-body" id="leftSlot"></div>
+    <div class="drawer-body" id="leftSlot"><p class="drawer-help">空格 播放 / 暂停 · S 取帧 · F / Esc 退出 · ← / → 跳 1 秒</p></div>
   </aside>
   <aside class="drawer drawer-right" id="framesDrawer" inert aria-hidden="true" aria-labelledby="framesTitle">
     <div class="drawer-head"><h2 id="framesTitle">已取帧</h2><div class="line"><button type="button" id="rightPin" aria-pressed="false">固定</button><button type="button" id="rightClose" aria-label="收起右侧面板">收起</button></div></div>
@@ -110,13 +130,18 @@
   </aside>
 
   <section class="immersive-timeline" id="immersiveTimeline" inert aria-hidden="true" aria-label="全屏播放进度">
-    <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="soft">← / → 每次 1 秒</span></div>
-    <input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled>
+    <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="soft" id="clipNumber">无视频</span></div>
+    <div class="timeline-controls"><button type="button" id="prevClip" aria-label="上一个视频" disabled>上一个</button><input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled><button type="button" id="nextClip" aria-label="下一个视频" disabled>下一个</button></div>
   </section>
   <div class="immersive-status" id="immersiveStatus"></div>
 </div>
 </section>
 <div class="side" id="workspaceActions">
+<section class="panel pad" id="libraryPanel" aria-labelledby="libraryTitle">
+<div class="headerline"><h2 id="libraryTitle">视频列表</h2></div>
+<div class="soft hint" id="libraryInfo">尚未选择视频目录</div>
+<ul class="library-list" id="videoList" aria-label="目录下的视频" hidden></ul>
+</section>
 <section class="panel pad" id="batchPanel" aria-labelledby="batchTitle">
 <div class="headerline"><h2 id="batchTitle">按间隔批量取帧</h2></div>
 <div class="soft hint">从当前播放位置开始，当前时间算第 1 张；之后每隔设定秒数取一张。</div>
@@ -127,8 +152,8 @@
 </section>
 <section class="panel pad" id="exportPanel" aria-labelledby="exportTitle">
 <div class="headerline"><h2 id="exportTitle">命名与保存</h2><span id="stats" class="soft">0 张</span></div>
-<label class="prefix hint">默认文件名前缀<input id="prefix" type="text" maxlength="80" value="frame" placeholder="frame"></label>
-<div class="soft hint">默认用「前缀_001.png」编号。可在列表里给单张改名。</div>
+<label class="prefix hint">默认文件名前缀<input id="prefix" type="text" maxlength="80" placeholder="按来源视频命名"></label>
+<div class="soft hint">默认用来源视频名称和编号；同名可用子目录区分。可统一设前缀，或给单张改名。</div>
 <div class="line"><button class="primary" id="download" type="button" disabled>全部保存为 ZIP</button></div>
 </section>
 </div>
@@ -143,9 +168,10 @@
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
-const v = $("mainVideo"), playerPanel = $("playerPanel"), el = Object.fromEntries(["choose","source","fileInfo","poster","play","fullscreen","position","capture","timeline","interval","quantity","batch","cancel","progress","fill","batchStatus","stats","prefix","download","notice","clear","empty","list"].map(k=>[k,$(k)]));
+const v = $("mainVideo"), playerPanel = $("playerPanel"), el = Object.fromEntries(["choose","chooseSingle","directory","source","fileInfo","placeholder","libraryInfo","videoList","prevClip","nextClip","clipNumber","poster","play","fullscreen","position","capture","timeline","interval","quantity","batch","cancel","progress","fill","batchStatus","stats","prefix","download","notice","clear","empty","list"].map(k=>[k,$(k)]));
 const MAX_COUNT = 240, MAX_BYTES = 256*1024*1024, MAX_PIXELS = 24*1000*1000;
 const rows = [];
+let clips=[], clipIndex=-1, visibleClipRows=[], libraryLabel="", loading=false;
 const fullSeek = $("immersiveSeek"), fullPosition = $("immersivePosition"), seekControls = [el.timeline,fullSeek];
 let srcURL = null, loadCtrl = null, job = null, single = false, exporting = false, sum = 0, serial = 0, scrubbing = null, lastPresented = NaN;
 const abortError = () => new DOMException("已取消","AbortError");
@@ -157,15 +183,19 @@ const format = (t) => {
   return (hours ? String(hours).padStart(2,"0")+":" : "") + String(mins).padStart(2,"0") + ":" + (ms%60000/1000).toFixed(3).padStart(6,"0");
 };
 const size = n => n >= 1024*1024 ? (n/(1024*1024)).toFixed(1)+" MiB" : (n/1024).toFixed(1)+" KiB";
-const canSeek = () => !!srcURL && Number.isFinite(v.duration) && v.duration>0 && !v.error && v.readyState>=1;
+const canSeek = () => !loading && !!srcURL && Number.isFinite(v.duration) && v.duration>0 && !v.error && v.readyState>=1;
 const canUse = () => canSeek()&&v.readyState>=2;
 function message(txt, err=false) { el.notice.textContent=txt; el.notice.classList.toggle("error",err); flashImmersiveStatus(); }
 function ui() {
   const valid=canUse(), busy=!!job||single||exporting;
-  el.choose.disabled=busy; el.source.disabled=busy;
+  el.choose.disabled=busy||!el.directory.hasAttribute("webkitdirectory")||!("webkitdirectory" in el.directory);
+  el.chooseSingle.disabled=busy;el.source.disabled=busy;el.directory.disabled=busy;
+  el.videoList.inert=busy;
+  el.prevClip.disabled=busy||clipIndex<=0;
+  el.nextClip.disabled=busy||clipIndex<0||clipIndex>=clips.length-1;
   el.play.disabled=!valid;
   for(const range of seekControls)range.disabled=!canSeek();
-  $("bottomEdge").disabled=!canSeek();
+  $("bottomEdge").disabled=!clips.length;
   el.fullscreen.disabled=!document.fullscreenEnabled||(!valid&&!document.fullscreenElement);
   el.capture.disabled=!valid||v.seeking||busy||rows.length>=MAX_COUNT||sum>=MAX_BYTES;
   el.batch.disabled=!valid||v.seeking||busy||rows.length>=MAX_COUNT||sum>=MAX_BYTES;
@@ -213,7 +243,8 @@ function normalizeZipName(raw){return normalize(raw,"frames")+"_frames.zip";}
 function filenames(){
   const seen=new Set();
   return rows.map((r,i)=>{
-    const fallback=normalize(el.prefix.value,"frame")+"_"+String(i+1).padStart(3,"0");
+    const stem=el.prefix.value.trim()?normalize(el.prefix.value,r.stem):r.stem;
+    const fallback=stem+"_"+String(i+1).padStart(3,"0");
     const base=normalize(r.label,fallback);
     let name=base+".png", n=2;
     while(seen.has(name.toLowerCase()))name=base+"_"+n++ + ".png";
@@ -244,14 +275,14 @@ function clearRows() {
 function elx(tag,txt,cls){
   const x=document.createElement(tag); if(txt)x.textContent=txt;if(cls)x.className=cls;return x;
 }
-function append(captured,t,source){
+function append(captured,t,source,clip){
   if(rows.length>=MAX_COUNT||sum+captured.png.size>MAX_BYTES)throw new Error("已到 240 张或 256 MiB 上限；请先保存并清空列表。");
-  const id=++serial, r={blob:captured.png,thumbUrl:URL.createObjectURL(captured.thumb),label:""};
+  const id=++serial, r={blob:captured.png,thumbUrl:URL.createObjectURL(captured.thumb),label:"",sourcePath:clip.path,stem:clip.stem};
   const item=elx("li","","item"), image=elx("img"), body=elx("div","","row-body"), label=elx("label",format(t)+(source==="batch"?" · 批量目标时间":" · 当前画面")), input=elx("input"), actual=elx("small","","soft actual"), actions=elx("div","","row-actions");
   image.src=r.thumbUrl;image.alt="取帧 "+format(t);input.id="name-"+id;label.htmlFor=input.id;input.maxLength=80;input.type="text";input.setAttribute("aria-label","给 "+format(t)+" 的图片改名");input.addEventListener("input",()=>{r.label=input.value;namesUI();});
   const save=elx("button","保存 PNG");save.type="button";save.addEventListener("click",()=>doDownload(r.blob,filenames()[rows.indexOf(r)]));
   const del=elx("button","移除","warn");del.type="button";del.addEventListener("click",()=>remove(r));
-  actions.append(save,del);body.append(label,input,actual);item.append(image,body,actions);
+  actions.append(save,del);body.append(label,elx("small",r.sourcePath,"source-name"),input,actual);item.append(image,body,actions);
   Object.assign(r,{node:item,input,actual});rows.push(r);sum+=r.blob.size;el.list.append(item);namesUI();ui();
 }
 function pngBlob(canvas,signal){
@@ -283,30 +314,104 @@ async function snapshot(media,signal){
     return {png,thumb};
   } finally {cv.width=cv.height=th.width=th.height=1;}
 }
-async function openFile(file){
-  if(!file||single||job||exporting)return;
-  if(rows.length&&!confirm("打开新视频会清空目前的选帧列表。是否继续？"))return;
+const videoNaming = new Intl.Collator("zh-CN",{numeric:true,sensitivity:"base"});
+const videoExtension = /\.(?:mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|ogv|ogg|3gp|wmv|flv|mts|m2ts|ts|vob)$/i;
+function clipIsCandidate(file){
+  return (file.type||"").toLowerCase().startsWith("video/")||videoExtension.test(file.name);
+}
+function showClipRows(){
+  const old=visibleClipRows;
+  visibleClipRows=[];
+  const list=document.createDocumentFragment();
+  for(const [index,clip] of clips.entries()){
+    const li=elx("li"), button=elx("button",clip.relative,"clip-option");
+    button.type="button";
+    button.dataset.clipIndex=String(index);
+    button.title=clip.path;
+    button.setAttribute("aria-current","false");
+    li.append(button);
+    list.append(li);
+    visibleClipRows.push(button);
+  }
+  el.videoList.replaceChildren(list);
+  el.videoList.hidden=!clips.length;
+  el.libraryInfo.textContent=clips.length?libraryLabel+" · "+clips.length+" 个视频":"尚未选择视频目录";
+  if(old.length)updateClipRows(-1);
+}
+function updateClipRows(previous=-1){
+  for(const i of new Set([previous,clipIndex])){
+    const row=visibleClipRows[i];
+    if(row){
+      row.setAttribute("aria-current",String(i===clipIndex));
+      row.classList.toggle("failed",clips[i]?.failed===true);
+    }
+  }
+  el.clipNumber.textContent=clips.length ? (clipIndex+1)+" / "+clips.length : "无视频";
+}
+function switchBlocked(){return !!job||single||exporting;}
+function setVideoLibrary(entries,kind){
+  if(switchBlocked())return;
+  const all=Array.from(entries||[]);
+  const firstFolder=all[0]?.webkitRelativePath?.split("/")[0];
+  const next=all.filter(clipIsCandidate).map(file=>{
+    const path=(kind==="directory"?file.webkitRelativePath:"")||file.name;
+    const relative=kind==="directory"&&firstFolder&&path.startsWith(firstFolder+"/") ? path.slice(firstFolder.length+1) : path;
+    return {file,path,relative,stem:normalize(relative.replace(/\.[^.\\/]*$/,""),"frame"),failed:false};
+  }).sort((a,b)=>videoNaming.compare(a.relative,b.relative)||a.relative.localeCompare(b.relative));
+  if(!next.length){message("没有找到视频。已保留当前目录和截帧。",true);return;}
+  clips=next;
+  clipIndex=-1;
+  libraryLabel=kind==="directory"?firstFolder||"所选目录":"所选视频";
+  showClipRows();
+  selectClip(0,false);
+}
+async function selectClip(index,autoplay=false){
+  if(switchBlocked()||index<0||index>=clips.length||!Number.isInteger(index))return;
+  if(index===clipIndex&&!clips[index].failed&&srcURL){
+    if(autoplay&&canUse()&&v.paused)togglePlay();
+    return;
+  }
   if(loadCtrl)loadCtrl.abort();
-  const controller=new AbortController();loadCtrl=controller;
-  v.pause(); v.removeAttribute("src");v.load();
+  const controller=new AbortController();
+  loadCtrl=controller;
+  const previous=clipIndex, clip=clips[index];
+  clipIndex=index;clip.failed=false;loading=true;scrubbing=null;lastPresented=NaN;
+  updateClipRows(previous);
+  v.pause();v.removeAttribute("src");v.load();
   if(srcURL)URL.revokeObjectURL(srcURL);
-  clearRows();lastPresented=NaN;
-  srcURL=URL.createObjectURL(file);
+  srcURL=URL.createObjectURL(clip.file);
   el.poster.classList.remove("loaded");
-  el.fileInfo.textContent="正在打开："+file.name;el.batchStatus.textContent="取消后，已完成的帧会保留。";
+  el.placeholder.textContent="正在打开："+clip.relative;
+  el.fileInfo.textContent="正在打开："+clip.relative;
+  el.batchStatus.textContent="取消后，已完成的帧会保留。";
   message("");clock();ui();
   try{
     await waitMedia(v,"loadeddata",()=>v.readyState>=2,controller.signal,()=>{v.src=srcURL;v.load();});
-    if(!canUse()||!v.videoWidth)throw new Error("未能打开这个视频。请尝试 MP4（H.264）或 WebM。");
+    if(controller.signal.aborted||loadCtrl!==controller)return;
+    loading=false;
+    if(!canUse()||!v.videoWidth)throw new Error("浏览器无法解码这个视频。可先切换到其他视频。");
     el.poster.classList.add("loaded");for(const range of seekControls)range.max=v.duration;
-    el.fileInfo.textContent=file.name+" · "+v.videoWidth+" × "+v.videoHeight;
-    el.prefix.value=normalize(file.name.replace(/\.[^.]*$/,""),"frame").slice(0,60);
-    message("视频已打开。点「取当前帧」或按 S。");clock();ui();
+    el.fileInfo.textContent=clip.relative+" · "+v.videoWidth+" × "+v.videoHeight;
+    message("已打开："+clip.relative);clock();ui();
+    if(autoplay&&v.paused){
+      try{await v.play();}
+      catch{if(loadCtrl===controller&&!controller.signal.aborted)message("视频已加载，按空格播放。");}
+    }
   }catch(e){
-    if(e.name==="AbortError")return;
-    el.fileInfo.textContent="未能打开 "+file.name;
-    el.poster.classList.remove("loaded"); message(e.message,true);clock();ui();
+    if(e.name==="AbortError"||loadCtrl!==controller)return;
+    loading=false;clip.failed=true;updateClipRows();
+    el.fileInfo.textContent="未能打开："+clip.relative;
+    el.placeholder.textContent="浏览器未能播放此视频\n可从左侧列表或底部按钮切换";
+    el.poster.classList.remove("loaded");
+    message(e.message,true);clock();ui();
   }
+}
+function chooseNeighbor(delta){
+  if(switchBlocked())return;
+  const next=clipIndex+delta;
+  if(next<0||next>=clips.length)return;
+  showBottom(ARROW_TIMELINE_MS);
+  selectClip(next,!v.paused);
 }
 function seekMain(s){
   if(!canSeek())return;
@@ -344,7 +449,7 @@ function spot(node,slot){
 // current batch jobs keep their existing elements and state.
 const fullSpots=[
   spot($("sourceToolbar"),$("leftSlot")),
-  spot($("playControls"),$("leftSlot")),
+  spot($("libraryPanel"),$("leftSlot")),
   spot($("batchPanel"),$("leftSlot")),
   spot($("exportPanel"),$("rightSlot")),
   spot($("framesPanel"),$("rightSlot")),
@@ -498,11 +603,11 @@ document.addEventListener("fullscreenchange",()=>{
 async function takeOne(){
   if(el.capture.disabled)return;
   single=true;ui();
-  const position=v.currentTime;
+  const clip=clips[clipIndex], position=v.currentTime;
   const t=Number.isFinite(lastPresented)&&Math.abs(lastPresented-position)<0.8 ? lastPresented : position;
   try {
     const captured=await snapshot(v,new AbortController().signal);
-    append(captured,t,"manual");message("已取当前帧："+format(t));
+    append(captured,t,"manual",clip);message("已取当前帧："+format(t));
   } catch(e){message(e.message,true);}
   finally {single=false;ui();}
 }
@@ -518,7 +623,7 @@ async function runBatch(){
     message("请输入 0.01～86400 秒的间隔，以及 1～240 的整数张数。",true);return;
   }
   if(rows.length+count>MAX_COUNT){message("选帧总数上限为 240 张；请减少张数或先保存并清空。",true);return;}
-  const start=v.currentTime, duration=v.duration;
+  const clip=clips[clipIndex], workerURL=srcURL, start=v.currentTime, duration=v.duration;
   const targets=[];
   for(let i=0;i<count;i++){const t=start+delta*i;if(t<duration)targets.push(t);else break;}
   if(!targets.length){message("已经到视频结尾，请向前拖一点再开始。",true);return;}
@@ -529,7 +634,7 @@ async function runBatch(){
   worker.preload="auto";worker.muted=true;worker.playsInline=true;
   el.batchStatus.textContent="正在准备 · 从 "+format(start)+" 开始";
   try {
-    await waitMedia(worker,"loadeddata",()=>worker.readyState>=2,ctrl.signal,()=>{worker.src=srcURL;worker.load();});
+    await waitMedia(worker,"loadeddata",()=>worker.readyState>=2,ctrl.signal,()=>{worker.src=workerURL;worker.load();});
     for(const t of targets){
       if(ctrl.signal.aborted)throw abortError();
       el.batchStatus.textContent="正在取第 "+(grabbed+1)+" / "+targets.length+" 张 · "+format(t);
@@ -537,7 +642,7 @@ async function runBatch(){
       await seekWorker(worker,t,ctrl.signal);
       const captured=await snapshot(worker,ctrl.signal);
       if(ctrl.signal.aborted)throw abortError();
-      append(captured,t,"batch");grabbed++;
+      append(captured,t,"batch",clip);grabbed++;
       el.fill.style.width=(grabbed/targets.length*100)+"%";
     }
     const tail=targets.length<count ? "（到达视频结尾，已跳过超出的 "+(count-targets.length)+" 张）" : "";
@@ -583,17 +688,25 @@ async function zip(entries){
 async function exportAll(){
   if(el.download.disabled)return;
   exporting=true;ui();
-  const final=filenames(), entries=rows.map((r,i)=>({blob:r.blob,name:final[i]})), name=normalizeZipName(el.prefix.value);
+  const final=filenames(), entries=rows.map((r,i)=>({blob:r.blob,name:final[i]})), name=normalizeZipName(el.prefix.value.trim()||(new Set(rows.map(r=>r.sourcePath)).size===1?rows[0].stem:""));
   message("正在准备 "+entries.length+" 张图片的 ZIP…");
   try{doDownload(await zip(entries),name);message("已发起下载："+name);}
   catch(e){message("未能打包图片："+e.message,true);}
   finally{exporting=false;ui();}
 }
-el.choose.addEventListener("click",()=>el.source.click());
-el.source.addEventListener("change",()=>{const f=el.source.files[0];el.source.value="";openFile(f);});
+el.choose.addEventListener("click",()=>el.directory.click());
+el.chooseSingle.addEventListener("click",()=>el.source.click());
+el.directory.addEventListener("change",()=>{const all=Array.from(el.directory.files);el.directory.value="";setVideoLibrary(all,"directory");});
+el.source.addEventListener("change",()=>{const all=Array.from(el.source.files);el.source.value="";if(all.length)setVideoLibrary(all,"files");});
+el.prevClip.addEventListener("click",()=>chooseNeighbor(-1));
+el.nextClip.addEventListener("click",()=>chooseNeighbor(1));
+el.videoList.addEventListener("click",e=>{
+  const row=e.target.closest("button[data-clip-index]");
+  if(row)selectClip(Number(row.dataset.clipIndex),true);
+});
 el.poster.addEventListener("dragover",e=>{e.preventDefault();el.poster.classList.add("drop");});
 el.poster.addEventListener("dragleave",()=>el.poster.classList.remove("drop"));
-el.poster.addEventListener("drop",e=>{e.preventDefault();el.poster.classList.remove("drop");openFile(e.dataTransfer.files[0]);});
+el.poster.addEventListener("drop",e=>{e.preventDefault();el.poster.classList.remove("drop");setVideoLibrary(e.dataTransfer.files,"files");});
 document.addEventListener("dragover",e=>{if(Array.from(e.dataTransfer?.types||[]).includes("Files"))e.preventDefault();});
 document.addEventListener("drop",e=>{if(e.dataTransfer?.files.length)e.preventDefault();});
 el.play.addEventListener("click",togglePlay);
@@ -623,7 +736,7 @@ for(const range of seekControls){
 for(const type of ["timeupdate","play","pause","seeking","seeked","loadeddata","ended"]){
   v.addEventListener(type,()=>{clock();ui();});
 }
-v.addEventListener("error",()=>{if(srcURL&&v.getAttribute("src")){message("无法播放该视频。请尝试 MP4（H.264）或 WebM。",true);ui();}});
+v.addEventListener("error",()=>{if(!loading&&srcURL&&v.getAttribute("src")){message("无法播放该视频。请尝试 MP4（H.264）或 WebM。",true);ui();}});
 if(typeof v.requestVideoFrameCallback==="function"){
   const cb=(_now,meta)=>{lastPresented=meta.mediaTime;v.requestVideoFrameCallback(cb);};
   v.requestVideoFrameCallback(cb);
@@ -646,6 +759,11 @@ document.addEventListener("keydown",e=>{
     showBottom(ARROW_TIMELINE_MS);
     return;
   }
+  const action=e.key.toLowerCase();
+  if(action==="f"&&immersive){e.preventDefault();if(!e.repeat)toggleFullscreen();return;}
+  if(immersive&&(action==="l"||action==="r")){
+    e.preventDefault();if(!e.repeat)(action==="l"?leftDrawer:rightDrawer).toggleKeyboard();return;
+  }
   if(!canUse())return;
   if(e.code==="Space"){
     if(element?.closest("button,a"))return;
@@ -653,10 +771,6 @@ document.addEventListener("keydown",e=>{
   }
   else if(e.key.toLowerCase()==="s"){e.preventDefault();if(!e.repeat)takeOne();}
   else if(e.key.toLowerCase()==="f"){e.preventDefault();if(!e.repeat)toggleFullscreen();}
-  else if(immersive&&(e.key.toLowerCase()==="l"||e.key.toLowerCase()==="r")){
-    e.preventDefault();
-    if(!e.repeat)(e.key.toLowerCase()==="l"?leftDrawer:rightDrawer).toggleKeyboard();
-  }
 });
 ui();
 })();
