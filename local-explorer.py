@@ -401,23 +401,61 @@ class Request(BaseHTTPRequestHandler):
         self.reply(405)
 
 
-def choose_directory() -> str:
-    prompt = "请输入本机视频目录的完整路径（留空取消）："
+class BrowseInfoW(ctypes.Structure):
+    _fields_ = [
+        ("hwndOwner", ctypes.c_void_p), ("pidlRoot", ctypes.c_void_p),
+        ("pszDisplayName", ctypes.c_wchar_p), ("lpszTitle", ctypes.c_wchar_p),
+        ("ulFlags", ctypes.c_uint32), ("lpfn", ctypes.c_void_p),
+        ("lParam", ctypes.c_ssize_t), ("iImage", ctypes.c_int),
+    ]
+
+
+def choose_directory(shell=None, ole=None, owner=None) -> str:
+    """Pick an existing folder with Windows Shell, without installing Tcl/Tk."""
+    if shell is None or ole is None:
+        if os.name != "nt":
+            raise Refused("目录选择窗口仅在 Windows 上可用。")
+        shell = ctypes.WinDLL("shell32", use_last_error=True)
+        ole = ctypes.WinDLL("ole32", use_last_error=True)
+        console = ctypes.WinDLL("kernel32", use_last_error=True).GetConsoleWindow
+        console.argtypes = []
+        console.restype = ctypes.c_void_p
+        owner = console()
+    init = ole.CoInitializeEx
+    init.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    init.restype = ctypes.c_int32
+    uninit = ole.CoUninitialize
+    uninit.argtypes = []
+    uninit.restype = None
+    free = ole.CoTaskMemFree
+    free.argtypes = [ctypes.c_void_p]
+    free.restype = None
+    browse = shell.SHBrowseForFolderW
+    browse.argtypes = [ctypes.POINTER(BrowseInfoW)]
+    browse.restype = ctypes.c_void_p
+    get_path = shell.SHGetPathFromIDListEx
+    get_path.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32]
+    get_path.restype = ctypes.c_int
+    if init(None, 2) < 0:  # COINIT_APARTMENTTHREADED, required by BIF_NEWDIALOGSTYLE.
+        raise Refused("无法初始化 Windows 目录选择窗口。")
+    pidl = None
     try:
-        import tkinter as tk
-        from tkinter import filedialog
-    except ImportError:
-        return input(prompt).strip().strip('"')
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        return input(prompt).strip().strip('"')
-    root.withdraw()
-    root.attributes("-topmost", True)
-    try:
-        return filedialog.askdirectory(parent=root, title="选择允许本机播放器访问的视频目录", mustexist=True)
+        name = ctypes.create_unicode_buffer(260)
+        # Return filesystem folders; use the newer dialog, no network-domain
+        # browsing and no "New Folder" button. The server still validates the path.
+        info = BrowseInfoW(owner, None, ctypes.cast(name, ctypes.c_wchar_p),
+                          "选择要访问的本机视频目录", 0x243, None, 0, 0)
+        pidl = browse(ctypes.byref(info))
+        if not pidl:
+            return ""
+        dest = ctypes.create_unicode_buffer(32768)
+        if not get_path(pidl, dest, len(dest), 0) or not dest.value:
+            raise Refused("请选择本机文件系统目录。")
+        return dest.value
     finally:
-        root.destroy()
+        if pidl:
+            free(pidl)
+        uninit()
 
 
 def main() -> int:

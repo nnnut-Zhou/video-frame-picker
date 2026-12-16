@@ -1,0 +1,4 @@
+/runtime/
+/video-frame-picker-*.zip
+/python-*-embed-*.zip
+__pycache__/

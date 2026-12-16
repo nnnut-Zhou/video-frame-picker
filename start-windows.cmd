@@ -1,19 +1,16 @@
 @echo off
 setlocal DisableDelayedExpansion
 set "NoDefaultCurrentDirectoryInExePath=1"
-cd /d "%SystemRoot%" || exit /b 1
-where.exe py.exe >nul 2>nul
-if not errorlevel 1 (
-  py.exe -3 -I "%~dp0local-explorer.py"
-  if errorlevel 1 pause
-  exit /b
+if not exist "%~dp0runtime\python.exe" (
+  echo Bundled runtime not found. Extract the entire Windows x64 portable ZIP.
+  echo You can still open video-frame-picker.html directly for frame capture.
+  pause
+  exit /b 1
 )
-where.exe python.exe >nul 2>nul
-if not errorlevel 1 (
-  python.exe -I "%~dp0local-explorer.py"
-  if errorlevel 1 pause
-  exit /b
+"%~dp0runtime\python.exe" -I -X utf8 "%~dp0local-explorer.py"
+if errorlevel 1 (
+  echo The local app did not start successfully.
+  pause
+  exit /b 1
 )
-echo Python 3.10 or later is required for Explorer mode.
-echo You can still open video-frame-picker.html directly for offline frame capture.
-pause
+exit /b 0
