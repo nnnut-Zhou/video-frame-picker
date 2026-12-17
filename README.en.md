@@ -4,7 +4,7 @@
 
 Pick useful frames from local video, draw boxes directly over a paused frame, and export **PNG images with LabelMe rectangle annotations**. Use it to turn aerial surveys, inspections, or other footage into a set of images for annotation. Your footage and projects stay on your computer.
 
-**[Download the v0.17 Windows x64 preview](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.17/video-frame-picker-v0.17-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.17)
+**[Download the v0.18 Windows x64 preview](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.18/video-frame-picker-v0.18-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.18)
 
 ![Fullscreen annotation with a rectangle on the paused frame and label and zoom controls in the corner](docs/images/fullscreen-annotation.webp)
 
@@ -32,7 +32,7 @@ This preview is unsigned. Check the ZIP against the SHA-256 on the release page 
 | Zoom / pan while annotating | Scroll to zoom around the pointer; hold `Alt` and drag to pan |
 | Delete one rectangle | Right-click that box and choose **Delete this annotation (删除此标注)**; the image and other boxes remain |
 
-- **Fullscreen:** The timeline stays visible when paused and hides during annotation. While playing, move to the bottom edge to show it. Green ticks mark captures; gold ticks mark frames with boxes. Motion follows the system by default; choose Standard or Reduced under **Video list → Display → Motion (视频列表 → 界面显示 → 界面动效)**.
+- **Fullscreen:** The timeline stays visible when paused and hides during annotation. While playing, move to the bottom edge to show it. Move the pointer over the timeline to widen it without resizing the video. Captures too close to distinguish appear as a numbered group; open the group to choose a specific timestamp. Green ticks mark captures; gold ticks mark frames with boxes. Motion follows the system by default; choose Standard or Reduced under **Video list → Display → Motion (视频列表 → 界面显示 → 界面动效)**.
 - **Batch capture:** In the normal window, choose an interval and a frame count. The first capture starts at the current position. Cancelling retains frames already captured. Use the frame list to reopen a capture, rename it, or remove it.
 - **File management:** The folder icon beside a video reveals that file in Windows File Explorer. Closing a video or folder keeps the captures. Clearing captures requires confirmation and never changes the original videos.
 

@@ -226,11 +226,33 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .immersive-timeline .times .clip-summary{font-size:.8rem;text-align:right}
 #scopedSummary{color:var(--ink);margin:.48rem 0}
 @media(max-width:590px){#normalClipSummary{flex-basis:100%;order:3}.immersive-timeline .times{align-items:center}.immersive-timeline .times .clip-summary{font-size:.71rem}}
+
+/* The overlay grows around the same bottom-center anchor, never the video. */
+#immersiveTimeline{--timeline-width:min(64rem,max(70vw,calc(100vw - 9rem)));width:var(--timeline-width);--timeline-depth:0px;transition-property:transform,opacity,visibility,width;transition-duration:var(--seek-slide),var(--seek-fade),0s,var(--seek-slide);transition-timing-function:var(--slide-ease),ease-out,linear,var(--slide-ease);transition-delay:0s,0s,var(--seek-slide),0s}
+#immersiveTimeline.is-open{transition-delay:0s}
+#immersiveTimeline.is-expanded{z-index:5;--timeline-width:94vw;--timeline-depth:.75rem}
+#immersiveTimeline.is-scrubbing{transition-property:transform,opacity,visibility}
+#immersiveSeek{height:calc(1.65rem + var(--timeline-depth));transition:height var(--seek-slide) var(--slide-ease)}
+#immersiveTimeline.is-scrubbing #immersiveSeek{transition:none}
+#fullMarkers{min-height:1.12rem}
+#fullMarkers .frame-mark{height:1.12rem}
+#fullMarkers .frame-cluster{width:29px;border:1px solid var(--mint);border-radius:8px;font-size:.68rem;line-height:1;color:var(--mint);background:#182d30;font-variant-numeric:tabular-nums;text-align:center}
+#fullMarkers .frame-cluster.has-annotations{border-color:#ffc65d;color:#ffc65d}
+#fullMarkers .frame-cluster::before{display:none}
+#fullMarkers .frame-cluster[aria-expanded=true],#fullMarkers .frame-cluster:hover{background:#294346}
+#immersiveTimeline .timeline-stack{position:relative}
+.timeline-cluster-menu{--menu-width:min(17rem,calc(100% - 1.04rem));position:absolute;left:clamp(.52rem,calc(.48rem + (100% - .96rem)*var(--cluster-position,.5) - var(--menu-width)/2),calc(100% - .52rem - var(--menu-width)));bottom:calc(100% + .2rem);z-index:2;width:var(--menu-width);max-height:min(45vh,18rem);overflow:auto;padding:.4rem;display:grid;gap:.2rem;border:1px solid #61768c;border-radius:10px;background:#151f2a;box-shadow:0 8px 24px #0009}
+.timeline-cluster-menu p{margin:.1rem .4rem;color:var(--muted);font-size:.76rem}
+.timeline-cluster-menu button{padding:.35rem .46rem;display:flex;justify-content:space-between;gap:.4rem;align-items:center;text-align:left}
+.timeline-cluster-menu button span{font-size:.72rem;color:var(--mint)}
+.timeline-cluster-menu button.is-annotated span{color:#ffc65d}
+@media(max-width:455px){#immersiveTimeline.is-expanded{--timeline-width:96vw}}
+
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.17</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.18</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span>
@@ -288,7 +310,8 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 
   <section class="immersive-timeline" id="immersiveTimeline" inert aria-hidden="true" aria-label="全屏播放进度">
     <div class="times"><span class="time" id="immersivePosition">00:00.000 / 00:00.000</span><span class="clip-summary" id="clipNumber">未打开视频</span></div>
-    <div class="timeline-controls"><div class="clip-nav"><button type="button" id="prevClip" aria-label="上一个视频" title="上一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14m12-13-8 6 8 6"/></svg></button><button type="button" id="nextClip" aria-label="下一个视频" title="下一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6"/></svg></button></div><div class="timeline-stack"><input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled><div class="markers" id="fullMarkers" aria-label="全屏已取帧标记"></div></div></div>
+    <div class="timeline-controls"><div class="clip-nav"><button type="button" id="prevClip" aria-label="上一个视频" title="上一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14m12-13-8 6 8 6"/></svg></button><button type="button" id="nextClip" aria-label="下一个视频" title="下一个视频" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6"/></svg></button></div><div class="timeline-stack"><input type="range" id="immersiveSeek" aria-label="全屏视频进度" min="0" max="1" value="0" step="0.001" disabled><div class="markers" id="fullMarkers" aria-label="全屏已取帧标记"></div>
+    <div class="timeline-cluster-menu" id="timelineClusterMenu" role="group" aria-label="选择已取帧的时间" hidden></div></div></div>
   </section>
   <div class="immersive-status" id="immersiveStatus"></div>
 </div>
@@ -885,27 +908,113 @@ function markAnnotationStatus(mark,r){
   mark.title=(annotated?"已标注":"未标注")+" · 跳到 "+format(r.time);
   mark.setAttribute("aria-label",mark.title);
 }
+const clusterMenu=$("timelineClusterMenu");
+let activeCluster=null, fullMarkerLayout="", fullClusterItems=new WeakMap();
+function closeClusterMenu(returnFocus=false, fallback=true){
+  if(!activeCluster)return;
+  const button=activeCluster;
+  activeCluster=null;
+  button.setAttribute("aria-expanded","false");
+  const ownedFocus=clusterMenu.contains(document.activeElement);
+  clusterMenu.hidden=true;clusterMenu.replaceChildren();
+  if(returnFocus&&button.isConnected)button.focus({preventScroll:true});
+  else if(fallback&&ownedFocus&&!immersiveTimeline.inert)fullSeek.focus({preventScroll:true});
+}
+function openClusterMenu(button,items){
+  if(activeCluster===button){closeClusterMenu(true);return;}
+  closeClusterMenu(false,false);
+  activeCluster=button;button.setAttribute("aria-expanded","true");
+  clusterMenu.style.setProperty("--cluster-position",String(parseFloat(button.style.left)/100));
+  clusterMenu.append(elx("p","这 "+items.length+" 张相距很近，选一个时间跳转"));
+  items.forEach((r,i)=>{
+    const choice=elx("button","","frame-cluster-choice");choice.type="button";
+    const time=elx("time",format(r.time),"time");
+    const status=elx("span",r.boxes.length?"已标注":"未标注");
+    choice.setAttribute("aria-label",format(r.time)+"，第 "+(i+1)+" 张，"+status.textContent);
+    choice.classList.toggle("is-annotated",r.boxes.length>0);
+    choice.append(time,status);
+    choice.addEventListener("click",()=>{closeClusterMenu(true);seekMain(r.time);showBottom(ARROW_TIMELINE_MS);});
+    clusterMenu.append(choice);
+  });
+  clusterMenu.hidden=false;
+  syncTimelineExpansion();
+  clusterMenu.querySelector("button").focus({preventScroll:true});
+}
+clusterMenu.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeClusterMenu(true);return;}
+  if(!["ArrowUp","ArrowDown","Home","End"].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const buttons=[...clusterMenu.querySelectorAll("button")],i=buttons.indexOf(document.activeElement);
+  const j=e.key==="Home"?0:e.key==="End"?buttons.length-1:Math.max(0,Math.min(buttons.length-1,i+(e.key==="ArrowUp"?-1:1)));
+  buttons[j]?.focus();
+});
+clusterMenu.addEventListener("focusout",()=>queueMicrotask(()=>{
+  if(activeCluster&&!clusterMenu.contains(document.activeElement)&&document.activeElement!==activeCluster){
+    closeClusterMenu();syncTimelineExpansion();
+  }
+}));
+document.addEventListener("pointerdown",e=>{
+  if(activeCluster&&!clusterMenu.contains(e.target)&&!activeCluster.contains(e.target)){
+    closeClusterMenu(false,false);syncTimelineExpansion();
+  }
+},true);
+function markClusterStatus(mark,members){
+  const labelled=members.filter(r=>r.boxes.length).length;
+  mark.classList.toggle("has-annotations",labelled>0);
+  mark.title=members.length+" 张已取帧（"+labelled+" 张已标注） · 展开选择";
+  mark.setAttribute("aria-label",mark.title);
+}
 function drawMarkers(){
   const clip=clips[clipIndex], items=clip?.key&&canSeek()?rows.filter(r=>r.key===clip.key).sort((a,b)=>a.time-b.time):[];
+  const percent=r=>Math.max(0,Math.min(100,100*r.time/v.duration));
   for(const track of markerTracks){
+    const full=track===markerTracks[1];
+    // Base clustering on the compact rail (not the animated rail width). An
+    // enlargement cannot remove/recreate a hovered or focused group.
+    const rootPx=parseFloat(getComputedStyle(document.documentElement).fontSize)||15;
+    const compactWidth=Math.min(64*rootPx,Math.max(innerWidth*.70,innerWidth-9*rootPx));
+    const compactRail=Math.max(10,compactWidth-8.4*rootPx);
+    const groups=[];
+    for(const r of items){
+      const last=groups.at(-1),x=percent(r);
+      if(full&&last&&(x-last.x)*compactRail/100<31)last.items.push(r);
+      else groups.push({x,items:[r]});
+    }
+    const signature=full?JSON.stringify(groups.map(g=>[g.x,g.items.map(r=>[r.id,r.time])])):"";
+    if(full&&signature===fullMarkerLayout)continue;
+    const previousFocus=full?track.querySelector(":focus"):null;
+    if(full){fullMarkerLayout=signature;closeClusterMenu();fullClusterItems=new WeakMap();}
     const group=document.createDocumentFragment();
-    items.forEach((r,i)=>{
-      const mark=elx("button","","frame-mark");mark.type="button";
-      mark.dataset.frameId=String(r.id);markAnnotationStatus(mark,r);
-      mark.style.left=Math.max(0,Math.min(100,100*r.time/v.duration))+"%";
+    groups.forEach(({x,items:members},i)=>{
+      const r=members[0],isCluster=members.length>1;
+      const mark=elx("button",isCluster?String(members.length):"","frame-mark"+(isCluster?" frame-cluster":""));mark.type="button";
+      if(isCluster){
+        mark.dataset.clusterSize=String(members.length);fullClusterItems.set(mark,members);
+        mark.setAttribute("aria-expanded","false");mark.setAttribute("aria-controls","timelineClusterMenu");
+        markClusterStatus(mark,members);
+      }else{
+        mark.dataset.frameId=String(r.id);markAnnotationStatus(mark,r);
+      }
+      mark.style.left=x+"%";
       mark.tabIndex=i===0?0:-1;
-      mark.addEventListener("click",()=>{seekMain(r.time);showBottom(ARROW_TIMELINE_MS);});
+      mark.addEventListener("click",()=>{
+        if(isCluster)openClusterMenu(mark,members);
+        else {seekMain(r.time);showBottom(ARROW_TIMELINE_MS);}
+      });
       mark.addEventListener("keydown",e=>{
+        if(e.key==="Escape"&&activeCluster===mark){e.preventDefault();e.stopPropagation();closeClusterMenu(true);return;}
         if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
         e.preventDefault();e.stopPropagation();
         const dest=e.key==="ArrowLeft"?mark.previousElementSibling:mark.nextElementSibling;
-        if(dest){mark.tabIndex=-1;dest.tabIndex=0;dest.focus();}
+        if(dest){closeClusterMenu(false,false);mark.tabIndex=-1;dest.tabIndex=0;dest.focus();}
       });
       group.append(mark);
     });
     track.replaceChildren(group);
+    if(previousFocus&&!immersiveTimeline.inert)fullSeek.focus({preventScroll:true});
   }
 }
+window.addEventListener("resize",()=>drawMarkers());
 function discardRows(matches){
   for(let i=rows.length-1;i>=0;i--){
     const r=rows[i];if(!matches(r))continue;
@@ -1114,10 +1223,23 @@ const leftDrawer=setupDrawer("leftEdge","optionsDrawer","leftPin","leftClose");
 const rightDrawer=setupDrawer("rightEdge","framesDrawer","rightPin","rightClose");
 
 const bottomEdge=$("bottomEdge"), immersiveTimeline=$("immersiveTimeline");
-let bottomTimer=0, bottomUntil=0, scrubPointer=null, bottomHeld=false;
+let bottomTimer=0, bottomUntil=0, scrubPointer=null, bottomHeld=false, timelinePointerInside=false;
 const ARROW_TIMELINE_MS=1500;
+function syncTimelineExpansion(){
+  const on=!immersiveTimeline.inert&&(scrubPointer!==null||activeCluster||
+    timelinePointerInside||immersiveTimeline.contains(document.activeElement));
+  immersiveTimeline.classList.toggle("is-expanded",!!on);
+}
 function setBottomOpen(on){
   immersiveTimeline.inert=!on;
+  if(!on){
+    timelinePointerInside=false;
+    closeClusterMenu(false,false);
+    immersiveTimeline.style.removeProperty("width");
+    fullSeek.style.removeProperty("height");
+    immersiveTimeline.classList.remove("is-scrubbing");
+  }
+  syncTimelineExpansion();
   immersiveTimeline.classList.toggle("is-open",on);
   immersiveTimeline.setAttribute("aria-hidden",String(!on));
   bottomEdge.setAttribute("aria-expanded",String(on));
@@ -1176,17 +1298,40 @@ bottomEdge.addEventListener("click",e=>{
   showBottom(ARROW_TIMELINE_MS);
   if(e.detail===0)fullSeek.focus({preventScroll:true});
 });
-immersiveTimeline.addEventListener("pointerenter",()=>showBottom(240));
-immersiveTimeline.addEventListener("pointerleave",()=>showBottom(240));
-immersiveTimeline.addEventListener("focusin",()=>showBottom(240));
-immersiveTimeline.addEventListener("focusout",()=>queueMicrotask(scheduleBottomClose));
+immersiveTimeline.addEventListener("pointerenter",e=>{
+  if(!immersiveTimeline.inert&&e.pointerType!=="touch")timelinePointerInside=true;
+  syncTimelineExpansion();showBottom(240);
+});
+immersiveTimeline.addEventListener("pointerleave",e=>{
+  if(e.pointerType!=="touch")timelinePointerInside=false;
+  syncTimelineExpansion();showBottom(240);
+});
+immersiveTimeline.addEventListener("focusin",()=>{syncTimelineExpansion();showBottom(240);});
+immersiveTimeline.addEventListener("focusout",()=>queueMicrotask(()=>{syncTimelineExpansion();scheduleBottomClose();}));
 fullSeek.addEventListener("pointerdown",e=>{
-  scrubPointer=e.pointerId;
+  if(scrubPointer!==null)return;
+  // Freeze the interpolated geometry before the native input starts dragging.
+  // This preserves its mapping from pointer to time through the whole gesture.
+  const width=immersiveTimeline.getBoundingClientRect().width;
+  const height=fullSeek.getBoundingClientRect().height;
+  immersiveTimeline.style.width=width+"px";
+  fullSeek.style.height=height+"px";
+  immersiveTimeline.classList.add("is-scrubbing");
+  scrubPointer=e.pointerId;syncTimelineExpansion();
   showBottom(ARROW_TIMELINE_MS);
 });
 function pointerEnded(e){
   if(e.pointerId!==scrubPointer)return;
   scrubPointer=null;
+  // Retain the frozen width until the native range commits this pointerup.
+  requestAnimationFrame(()=>{
+    if(scrubPointer!==null)return;
+    immersiveTimeline.classList.remove("is-scrubbing");
+    immersiveTimeline.getBoundingClientRect();
+    immersiveTimeline.style.removeProperty("width");
+    fullSeek.style.removeProperty("height");
+    syncTimelineExpansion();
+  });
   // The range fires change on release. Preserve that last seek, even if a
   // touch cancellation or a lost pointer prevented a conventional change.
   setTimeout(()=>{
@@ -1552,6 +1697,10 @@ function updateAnnotation(save=true){
   for(const track of markerTracks){
     const mark=track.querySelector('[data-frame-id="'+annotationRow.id+'"]');
     if(mark)markAnnotationStatus(mark,annotationRow);
+    if(track===markerTracks[1])for(const button of track.querySelectorAll(".frame-cluster")){
+      const members=fullClusterItems.get(button);
+      if(members?.includes(annotationRow))markClusterStatus(button,members);
+    }
   }
   updateProgressStats();
   const list=document.createDocumentFragment();
