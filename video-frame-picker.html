@@ -190,6 +190,13 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .ann-box{fill:#8ef0ad2b;stroke:#95ffd0;stroke-width:2;vector-effect:non-scaling-stroke;cursor:move}
 .ann-box.selected{fill:#f9c65c33;stroke:#ffd26e}
 .ann-box.drafting{fill:#84cff933;stroke:#84cff9;pointer-events:none}
+.ann-corner{fill:transparent;pointer-events:all}
+.ann-corner[data-corner="nw"],.ann-corner[data-corner="se"]{cursor:nwse-resize}
+.ann-corner[data-corner="ne"],.ann-corner[data-corner="sw"]{cursor:nesw-resize}
+.ann-corner-dot{fill:#ffd26e;stroke:#583b15;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.ann-corner:hover+.ann-corner-dot{fill:#fff4c2}
+.ann-viewport.pan .ann-corner{cursor:grab}
+.ann-viewport.panning .ann-corner{cursor:grabbing}
 .ann-context{position:absolute;z-index:5;padding:.25rem;background:#243343;border:1px solid #648196;border-radius:7px;box-shadow:0 5px 17px #0007}
 .ann-context button{font-size:.84rem;color:#ffcab8;padding:.32rem .55rem}
 .ann-sidebar p{margin:.37rem 0 .1rem}
@@ -234,6 +241,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 #immersiveTimeline.is-scrubbing{transition-property:transform,opacity,visibility}
 #immersiveSeek{height:calc(1.65rem + var(--timeline-depth));transition:height var(--seek-slide) var(--slide-ease)}
 #immersiveTimeline.is-scrubbing #immersiveSeek{transition:none}
+#immersiveTimeline.is-pointer-active :focus{outline:none}
 #fullMarkers{min-height:1.12rem}
 #fullMarkers .frame-mark{height:1.12rem}
 #fullMarkers .frame-cluster{width:29px;border:1px solid var(--mint);border-radius:8px;font-size:.68rem;line-height:1;color:var(--mint);background:#182d30;font-variant-numeric:tabular-nums;text-align:center}
@@ -252,7 +260,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.18</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
+<header class="mast"><div><div class="eyebrow">VIDEO FRAME PICKER · V0.19</div><h1>视频挑帧</h1></div><div class="pill">离线运行 · 视频不上传</div></header>
 <div class="grid">
 <section class="panel" id="playerPanel" tabindex="-1" aria-label="视频播放器">
 <div class="pad headerline source-toolbar" id="sourceToolbar"><button type="button" class="primary" id="choose">打开目录</button><input id="directory" type="file" webkitdirectory multiple hidden><button type="button" id="chooseSingle">单个视频</button><input id="source" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" hidden><span id="fileInfo" class="soft">尚未打开视频</span>
@@ -281,7 +289,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
         <button type="button" id="annHand" aria-pressed="false" title="点此切换平移模式，或按住 Alt 拖动；不会画框">平移<kbd aria-hidden="true">Alt</kbd></button>
       </div>
     </div>
-    <details class="ann-sidebar" id="annDetails"><summary>框列表 · <span id="annotationCount">还没有框</span></summary><div id="annotationList"></div><p class="soft" id="annKeys">拖空白画框，拖旧框移动。滚轮围绕鼠标缩放；按住 Alt 拖动平移，不会改框。右键框可删除。W / Esc 完成。</p></details>
+    <details class="ann-sidebar" id="annDetails"><summary>框列表 · <span id="annotationCount">还没有框</span></summary><div id="annotationList"></div><p class="soft" id="annKeys">拖空白画框，拖旧框移动；选中后拖四角可调整大小。滚轮围绕鼠标缩放；按住 Alt 拖动平移，不会改框。右键框可删除。W / Esc 完成。</p></details>
   </aside>
   <div class="ann-context" id="annMenu" role="menu" aria-label="标注操作" hidden><button type="button" id="annDelete" role="menuitem">删除此标注</button></div>
 </section>
@@ -933,7 +941,21 @@ function openClusterMenu(button,items){
     choice.setAttribute("aria-label",format(r.time)+"，第 "+(i+1)+" 张，"+status.textContent);
     choice.classList.toggle("is-annotated",r.boxes.length>0);
     choice.append(time,status);
-    choice.addEventListener("click",()=>{closeClusterMenu(true);seekMain(r.time);showBottom(ARROW_TIMELINE_MS);});
+    choice.addEventListener("click",e=>{
+      const keyboard=e.detail===0;
+      const previous=scrubbing;
+      scrubbing=null;
+      if(!seekMain(r.time)){
+        scrubbing=previous;
+        message("暂时无法跳转，请等当前操作完成。",true);
+        return;
+      }
+      // Keep keyboard continuation on its group, but mouse users should be
+      // back on the player, without a focus lock or Space triggering a button.
+      closeClusterMenu(keyboard,false);
+      if(!keyboard)playerPanel.focus({preventScroll:true});
+      showBottom(ARROW_TIMELINE_MS);
+    });
     clusterMenu.append(choice);
   });
   clusterMenu.hidden=false;
@@ -948,14 +970,21 @@ clusterMenu.addEventListener("keydown",e=>{
   const j=e.key==="Home"?0:e.key==="End"?buttons.length-1:Math.max(0,Math.min(buttons.length-1,i+(e.key==="ArrowUp"?-1:1)));
   buttons[j]?.focus();
 });
-clusterMenu.addEventListener("focusout",()=>queueMicrotask(()=>{
-  if(activeCluster&&!clusterMenu.contains(document.activeElement)&&document.activeElement!==activeCluster){
-    closeClusterMenu();syncTimelineExpansion();
-  }
-}));
-document.addEventListener("pointerdown",e=>{
-  if(activeCluster&&!clusterMenu.contains(e.target)&&!activeCluster.contains(e.target)){
-    closeClusterMenu(false,false);syncTimelineExpansion();
+clusterMenu.addEventListener("focusout",()=>{
+  // During native mouse focus dispatch activeElement can temporarily be body.
+  // Never remove a choice between its down/up events; outside mouse clicks
+  // have their own dismissal below. Keyboard Tab can dismiss after focus settles.
+  const owner=activeCluster;
+  requestAnimationFrame(()=>{
+    if(owner&&activeCluster===owner&&timelineKeyboardFocus&&
+      !clusterMenu.contains(document.activeElement)&&document.activeElement!==owner){
+      closeClusterMenu();syncTimelineExpansion();scheduleBottomClose();
+    }
+  });
+});
+document.addEventListener("click",e=>{
+  if(activeCluster&&!e.composedPath().includes(clusterMenu)&&!e.composedPath().includes(activeCluster)){
+    closeClusterMenu(false,false);syncTimelineExpansion();scheduleBottomClose();
   }
 },true);
 function markClusterStatus(mark,members){
@@ -1112,15 +1141,19 @@ function chooseNeighbor(delta){
   selectClip(next,!v.paused);
 }
 function seekMain(s){
-  if(!canSeek()||switchBlocked())return;
+  if(!canSeek()||switchBlocked())return false;
   const target=Math.max(0,Math.min(v.duration,Number(s)));
   if(Number.isFinite(target)){
     if(Math.abs(v.currentTime-target)>=.0006)lastPausedCapture=null;
     lastPresented=NaN;v.currentTime=target;clock();paintPauseTools();
+    return true;
   }
+  return false;
 }
 async function togglePlay(){
-  if(!canUse()||switchBlocked())return;
+  // After a mouse seek the element can be between decoded frames, but play()
+  // can already queue playback. Do not drop an immediate Space press.
+  if(!canSeek()||switchBlocked())return;
   if(v.paused){try{await v.play();}catch(e){message("无法播放该视频。",true);}}
   else v.pause();
 }
@@ -1225,9 +1258,24 @@ const rightDrawer=setupDrawer("rightEdge","framesDrawer","rightPin","rightClose"
 const bottomEdge=$("bottomEdge"), immersiveTimeline=$("immersiveTimeline");
 let bottomTimer=0, bottomUntil=0, scrubPointer=null, bottomHeld=false, timelinePointerInside=false;
 const ARROW_TIMELINE_MS=1500;
+let timelineKeyboardFocus=true;
+function setTimelineFocusMode(keyboard){
+  timelineKeyboardFocus=keyboard;
+  immersiveTimeline.classList.toggle("is-pointer-active",!keyboard);
+}
+document.addEventListener("pointerdown",e=>{
+  if(e.composedPath().includes(immersiveTimeline)||e.composedPath().includes(bottomEdge))setTimelineFocusMode(false);
+},true);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Tab"||(immersiveTimeline.contains(e.target)&&
+      ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","Enter"].includes(e.key))){
+    setTimelineFocusMode(true);
+    syncTimelineExpansion();
+  }
+},true);
 function syncTimelineExpansion(){
   const on=!immersiveTimeline.inert&&(scrubPointer!==null||activeCluster||
-    timelinePointerInside||immersiveTimeline.contains(document.activeElement));
+    timelinePointerInside||(timelineKeyboardFocus&&immersiveTimeline.contains(document.activeElement)));
   immersiveTimeline.classList.toggle("is-expanded",!!on);
 }
 function setBottomOpen(on){
@@ -1268,8 +1316,8 @@ function syncBottomVisibility(){
 function scheduleBottomClose(){
   clearTimeout(bottomTimer);bottomTimer=0;
   if(!hasBottomSource()||playbackStopped()||immersiveTimeline.inert)return;
-  if(scrubPointer!==null||immersiveTimeline.matches(":hover")||bottomEdge.matches(":hover")||
-     immersiveTimeline.contains(document.activeElement)||document.activeElement===bottomEdge)return;
+  if(scrubPointer!==null||activeCluster||timelinePointerInside||bottomEdge.matches(":hover")||
+     (timelineKeyboardFocus&&(immersiveTimeline.contains(document.activeElement)||document.activeElement===bottomEdge)))return;
   const remaining=bottomUntil-performance.now();
   if(remaining<=0)setBottomOpen(false);
   else bottomTimer=setTimeout(scheduleBottomClose,remaining+10);
@@ -1336,6 +1384,7 @@ function pointerEnded(e){
   // touch cancellation or a lost pointer prevented a conventional change.
   setTimeout(()=>{
     if(scrubbing===fullSeek){scrubbing=null;clock();}
+    if(!timelineKeyboardFocus&&document.activeElement===fullSeek)playerPanel.focus({preventScroll:true});
     showBottom(ARROW_TIMELINE_MS);
   },0);
 }
@@ -1543,9 +1592,11 @@ function refreshAnnView(){
   const iw=annotationRow.width*scale, ih=annotationRow.height*scale;
   const fitAxis=(pos,room,content)=>content<=room?(room-content)/2:Math.max(room-content,Math.min(0,pos));
   annView.x=fitAxis(annView.x,w,iw);annView.y=fitAxis(annView.y,h,ih);
+  const resized=imageBox.style.width!==iw+"px";
   Object.assign(imageBox.style,{width:iw+"px",height:ih+"px",left:annView.x+"px",top:annView.y+"px"});
   const zoom=Math.round(scale*100)+"%";
   if(annZoomReadout.textContent!==zoom)annZoomReadout.textContent=zoom;
+  if(resized&&selectedBox>=0)repaintBoxes();
 }
 function resetAnnView(fit){
   if(!annotationRow||editor.hidden)return;
@@ -1730,12 +1781,34 @@ function repaintBoxes(){
   };
   annotationRow.boxes.forEach(paint);
   if(annDrag?.type==="draw")paint(annDrag.preview,-1);
+  const box=annotationRow.boxes[selectedBox];
+  if(box&&annView){
+    // Keep the handles easy to grab at fit and at high zoom without turning
+    // nearly the entire interior of a tiny box into an overlapping target.
+    const hit=Math.min(11/annView.scale,(box.x2-box.x1)*.34,(box.y2-box.y1)*.34);
+    const dot=Math.min(4.5/annView.scale,hit);
+    for(const corner of ["nw","ne","sw","se"]){
+      const x=corner[1]==="w"?box.x1:box.x2, y=corner[0]==="n"?box.y1:box.y2;
+      const target=svgTag("circle"), visual=svgTag("circle");
+      for(const node of [target,visual]){
+        node.setAttribute("cx",x);node.setAttribute("cy",y);
+        node.setAttribute("aria-hidden","true");
+      }
+      target.setAttribute("class","ann-corner");
+      target.setAttribute("r",hit);
+      target.dataset.corner=corner;target.dataset.boxIndex=String(selectedBox);
+      visual.setAttribute("class","ann-corner-dot");
+      visual.setAttribute("r",dot);
+      layer.append(target,visual);
+    }
+  }
   annBoxes.replaceChildren(layer);
 }
-function annPoint(e,clamp){
+function annPoint(e,clamp,allowOutside=false){
   const a=annotationRow, mm=imageBox.getScreenCTM();
   if(!a||!mm)return null;
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(mm.inverse());
+  if(allowOutside)return {x:p.x,y:p.y};
   if(!clamp&&(p.x<0||p.y<0||p.x>a.width||p.y>a.height))return null;
   return {x:Math.max(0,Math.min(a.width,p.x)),y:Math.max(0,Math.min(a.height,p.y))};
 }
@@ -1749,13 +1822,13 @@ annViewport.addEventListener("pointerdown",e=>{
     annDrag={type:"pan",id:e.pointerId,x:e.clientX,y:e.clientY};
     annViewport.setPointerCapture(e.pointerId);annCursor();return;
   }
-  const pt=annPoint(e,false);if(!pt)return;
+  const index=e.target?.dataset?.boxIndex, corner=e.shiftKey?null:e.target?.dataset?.corner;
+  const pt=annPoint(e,false,!!corner);if(!pt)return;
   e.preventDefault();imageBox.focus({preventScroll:true});
-  const index=e.target?.dataset?.boxIndex;
   if(index!==undefined&&!e.shiftKey){
     selectedBox=Number(index);
     const start={...annotationRow.boxes[selectedBox]};
-    annDrag={type:"move",id:e.pointerId,index:selectedBox,start,pt};
+    annDrag={type:corner?"resize":"move",corner,id:e.pointerId,index:selectedBox,start,pt};
   }else{
     if(annotationRow.boxes.length>=100)return;
     selectedBox=-1;
@@ -1770,9 +1843,22 @@ function moveAnnotation(e){
     panAnn(e.clientX-annDrag.x,e.clientY-annDrag.y);
     annDrag.x=e.clientX;annDrag.y=e.clientY;return;
   }
-  const pt=annPoint(e,true);if(!pt)return;
+  const pt=annPoint(e,true,annDrag.type==="resize");if(!pt)return;
   if(annDrag.type==="draw")annDrag.preview=rectFrom(annDrag.pt,pt,annDrag.label);
-  else{
+  else if(annDrag.type==="resize"){
+    const {start,index,corner,pt:origin}=annDrag;
+    const west=corner[1]==="w", north=corner[0]==="n";
+    const width=Math.min(2,start.x2-start.x1),height=Math.min(2,start.y2-start.y1);
+    const x=(west?start.x1:start.x2)+pt.x-origin.x;
+    const y=(north?start.y1:start.y2)+pt.y-origin.y;
+    const box=annotationRow.boxes[index];
+    // Preserve the selected corner and its opposite anchor. Clamp rather than
+    // flip when the pointer crosses the anchor.
+    if(west)box.x1=Math.max(0,Math.min(start.x2-width,x));
+    else box.x2=Math.min(annotationRow.width,Math.max(start.x1+width,x));
+    if(north)box.y1=Math.max(0,Math.min(start.y2-height,y));
+    else box.y2=Math.min(annotationRow.height,Math.max(start.y1+height,y));
+  }else{
     const {start,index}=annDrag;
     const dx=Math.max(-start.x1,Math.min(annotationRow.width-start.x2,pt.x-annDrag.pt.x));
     const dy=Math.max(-start.y1,Math.min(annotationRow.height-start.y2,pt.y-annDrag.pt.y));
@@ -1796,7 +1882,7 @@ annViewport.addEventListener("pointerup",e=>{
 });
 function cancelAnnDrag(e){
   if(annDrag?.id!==e.pointerId)return;
-  if(annDrag.type==="move")Object.assign(annotationRow.boxes[annDrag.index],annDrag.start);
+  if(annDrag.type==="move"||annDrag.type==="resize")Object.assign(annotationRow.boxes[annDrag.index],annDrag.start);
   const wasPan=annDrag.type==="pan";annDrag=null;annCursor();if(!wasPan)updateAnnotation();
 }
 annViewport.addEventListener("pointercancel",cancelAnnDrag);
@@ -1953,11 +2039,11 @@ document.addEventListener("keydown",e=>{
   if(immersive&&(action==="l"||action==="r")){
     e.preventDefault();if(!e.repeat)(action==="l"?leftDrawer:rightDrawer).toggleKeyboard();return;
   }
-  if(!canUse())return;
   if(e.code==="Space"){
-    if(element?.closest("button,a"))return;
+    if(!canSeek()||element?.closest("button,a"))return;
     e.preventDefault();if(!e.repeat)togglePlay();
   }
+  else if(!canUse())return;
   else if(e.key.toLowerCase()==="s"){e.preventDefault();if(!e.repeat)takeOne();}
   else if(e.key.toLowerCase()==="f"){e.preventDefault();if(!e.repeat)toggleFullscreen();}
 });
