@@ -1,0 +1,8 @@
+{
+  "name": "video-frame-picker",
+  "productName": "Video Frame Picker",
+  "version": "0.17.0",
+  "private": true,
+  "description": "离线视频挑帧与矩形标注桌面端",
+  "main": "desktop/main.cjs"
+}
