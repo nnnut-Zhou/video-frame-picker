@@ -177,6 +177,18 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .ann-options{gap:.32rem .45rem;margin-top:.36rem}
 .ann-options label{display:flex;gap:.35rem;align-items:center;min-width:0;font-size:.79rem}
 .ann-options input{width:min(11rem,48vw);padding:.23rem .36rem}
+.ann-options label[hidden],.ann-preset-list[hidden],.ann-preset-editor[hidden]{display:none}
+.ann-presets{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.3rem;margin-top:.4rem}
+#annPresetEdit{grid-column:2;grid-row:1}
+.ann-presets button{padding:.26rem .39rem;font-size:.76rem}
+.ann-preset-list{display:flex;flex-wrap:wrap;gap:.25rem;list-style:none;padding:0;margin:0;max-height:4.2rem;overflow:auto;overscroll-behavior:contain}
+.ann-preset-list li{min-width:0;max-width:100%}
+.ann-preset-list button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ann-preset-list button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#25413b}
+.ann-preset-editor{display:grid;grid-column:1/-1;gap:.28rem;font-size:.78rem}
+.ann-preset-editor textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:3rem;max-height:8rem;font:inherit;color:inherit;background:#101c26;border:1px solid #50738a;border-radius:6px;padding:.28rem .35rem}
+.ann-preset-error:empty{display:none}
+.ann-preset-error{color:#ffbaa8}
 #annotationInfo,#annClipSummary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.69rem}
 #annClipSummary{color:#c1dbc9}
 .ann-zoom{gap:.26rem}
@@ -191,10 +203,13 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
 .ann-box.selected{fill:#f9c65c33;stroke:#ffd26e}
 .ann-box.drafting{fill:#84cff933;stroke:#84cff9;pointer-events:none}
 .ann-corner{fill:transparent;pointer-events:all}
-.ann-corner[data-corner="nw"],.ann-corner[data-corner="se"]{cursor:nwse-resize}
-.ann-corner[data-corner="ne"],.ann-corner[data-corner="sw"]{cursor:nesw-resize}
+.ann-viewport.can-resize .ann-corner:is([data-corner="nw"],[data-corner="se"]),
+.ann-viewport.resizing-nwse,.ann-viewport.resizing-nwse :is(#annotationCanvas,.ann-box,.ann-corner){cursor:nwse-resize}
+.ann-viewport.can-resize .ann-corner:is([data-corner="ne"],[data-corner="sw"]),
+.ann-viewport.resizing-nesw,.ann-viewport.resizing-nesw :is(#annotationCanvas,.ann-box,.ann-corner){cursor:nesw-resize}
+.ann-viewport.shift-draw:not(.pan) :is(.ann-box,.ann-corner){cursor:crosshair}
 .ann-corner-dot{fill:#ffd26e;stroke:#583b15;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
-.ann-corner:hover+.ann-corner-dot{fill:#fff4c2}
+.ann-viewport.can-resize .ann-corner:hover+.ann-corner-dot{fill:#fff4c2;stroke:#ffcf76;stroke-width:2}
 .ann-viewport.pan .ann-corner{cursor:grab}
 .ann-viewport.panning .ann-corner{cursor:grabbing}
 .ann-context{position:absolute;z-index:5;padding:.25rem;background:#243343;border:1px solid #648196;border-radius:7px;box-shadow:0 5px 17px #0007}
@@ -271,7 +286,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
   <button class="primary" type="button" id="pauseCapture" aria-controls="annotator">截帧并标注 <kbd>S</kbd></button>
 </aside>
 <section id="annotator" aria-labelledby="annotationTitle" hidden>
-  <div id="annViewport" class="ann-viewport" aria-describedby="annKeys"><svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg></div>
+  <div id="annViewport" class="ann-viewport"><svg id="annotationCanvas" role="img" aria-label="可拖动画矩形框的截帧图像" tabindex="0" xmlns="http://www.w3.org/2000/svg"><image id="annotationImage"></image><g id="annotationBoxes"></g></svg></div>
   <aside class="ann-toolbar" id="annToolbar" aria-label="浮动标注工具">
     <div class="ann-head">
       <button id="annGrip" type="button" aria-label="拖动标注工具条" title="拖动工具条；也可用方向键移动、按 Home 恢复位置"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="3" r="1.25"/><circle cx="10" cy="3" r="1.25"/><circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/><circle cx="6" cy="13" r="1.25"/><circle cx="10" cy="13" r="1.25"/></svg></button>
@@ -279,7 +294,7 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
       <button class="primary" id="annotationDone" type="button" title="完成后才能继续播放、跳转或切换视频">完成 <kbd>W</kbd></button>
     </div>
     <div class="ann-options line">
-      <label>新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label>
+      <label id="annManualLabel">新框标签 <input maxlength="80" id="newLabel" value="object" type="text"></label>
       <div class="line ann-zoom" role="group" aria-label="标注图像缩放及平移">
         <button type="button" id="annZoomOut" aria-label="缩小" title="缩小">−</button>
         <output id="annZoomReadout" aria-label="当前缩放比例">100%</output>
@@ -289,7 +304,17 @@ body:has(#playerPanel:fullscreen) #batchPanel{display:none}
         <button type="button" id="annHand" aria-pressed="false" title="点此切换平移模式，或按住 Alt 拖动；不会画框">平移<kbd aria-hidden="true">Alt</kbd></button>
       </div>
     </div>
-    <details class="ann-sidebar" id="annDetails"><summary>框列表 · <span id="annotationCount">还没有框</span></summary><div id="annotationList"></div><p class="soft" id="annKeys">拖空白画框，拖旧框移动；选中后拖四角可调整大小。滚轮围绕鼠标缩放；按住 Alt 拖动平移，不会改框。右键框可删除。W / Esc 完成。</p></details>
+    <div class="ann-presets">
+      <ul class="ann-preset-list" id="annPresetList" aria-label="新框预设标签" hidden></ul>
+      <button type="button" id="annPresetEdit" aria-expanded="false" aria-controls="annPresetEditor">编辑标签</button>
+      <div class="ann-preset-editor" id="annPresetEditor" hidden>
+        <label for="annPresetInput">每行一个标签</label>
+        <textarea id="annPresetInput" rows="3" maxlength="8000" spellcheck="false" aria-describedby="annPresetError"></textarea>
+        <span class="ann-preset-error" id="annPresetError" role="status"></span>
+        <div class="line"><button type="button" id="annPresetSave">保存标签</button><button type="button" id="annPresetCancel">取消</button></div>
+      </div>
+    </div>
+    <details class="ann-sidebar" id="annDetails"><summary>框列表 · <span id="annotationCount">还没有框</span></summary><div id="annotationList"></div></details>
   </aside>
   <div class="ann-context" id="annMenu" role="menu" aria-label="标注操作" hidden><button type="button" id="annDelete" role="menuitem">删除此标注</button></div>
 </section>
@@ -738,7 +763,8 @@ function projectDisplay(text,bad=false,retry=false){
 function projectSnapshot(){
   const clip=clips[clipIndex], src=getProjectSource(clip);
   const active=src&&canSeek()?{src,time:v.currentTime}:missingProjectActive;
-  return {version:1,prefix:el.prefix.value,newLabel:newLabel.value,active,frames:rows.map(r=>({
+  return {version:1,prefix:el.prefix.value,newLabel:newLabel.value,
+    ...(annotationPresets.length?{annotationPresets:[...annotationPresets]}:{}),active,frames:rows.map(r=>({
     id:r.savedId,src:r.projectSource,t:r.time,exact:r.exact,w:r.width,h:r.height,label:r.label,kind:r.kind,
     boxes:r.boxes.map(b=>({...b}))
   }))};
@@ -828,7 +854,7 @@ async function openDesktopFolder(){
   closeMedia(true);clearRows();
   nativeWorkspace=workspaceId;projectWritable=false;projectFault="";projectConflict=false;projectRevision=0;
   projectVersion=0;projectDirty=false;projectInitialized=false;projectStoredIds=new Set();missingProjectActive=null;
-  el.prefix.value="";newLabel.value="object";
+  el.prefix.value="";newLabel.value="object";setAnnotationPresets([]);
   projectRestoreNote("");projectDisplay("项目：正在打开…");
   try{
     if(typeof data.folder!=="string"||!data.folder||data.folder.includes("/")||!Array.isArray(data.files))throw new Error("目录列表不可读取。");
@@ -838,6 +864,7 @@ async function openDesktopFolder(){
       projectRevision=project.revision;
       active=project.state.active;missingProjectActive=active;
       el.prefix.value=project.state.prefix;newLabel.value=project.state.newLabel;
+      setAnnotationPresets(project.state.annotationPresets??[]);
       for(const f of project.state.frames){
         try{await restoreProjectFrame(f);projectStoredIds.add(f.id);}
         catch{restoreFailed=true;}
@@ -1530,8 +1557,53 @@ const editor=$("annotator"), imageBox=$("annotationCanvas"), annImage=$("annotat
 const annViewport=$("annViewport"), annHand=$("annHand"), annZoomReadout=$("annZoomReadout");
 const annToolbar=$("annToolbar"), annGrip=$("annGrip"), annMenu=$("annMenu"), annDelete=$("annDelete");
 let annMenuTarget=null;
-let annotationRow=null, annotationURL=null, annDrag=null, selectedBox=-1, annView=null, annSpace=false, annAlt=false, annReady=false;
+let annotationRow=null, annotationURL=null, annDrag=null, selectedBox=-1, annView=null, annSpace=false, annAlt=false, annShift=false, annReady=false;
 let annBarPosition=null, annBarDrag=null;
+const annManualLabel=$("annManualLabel"), annPresetList=$("annPresetList"), annPresetEdit=$("annPresetEdit"),
+  annPresetEditor=$("annPresetEditor"), annPresetInput=$("annPresetInput"), annPresetError=$("annPresetError");
+let annotationPresets=[];
+function setAnnotationPresets(presets){
+  annotationPresets=presets;
+  annManualLabel.hidden=presets.length>0;
+  annPresetList.hidden=!presets.length;
+  annPresetList.replaceChildren();
+  if(!presets.length)return;
+  if(!presets.includes(newLabel.value))newLabel.value=presets[0];
+  for(const tag of presets){
+    const item=document.createElement("li"), button=document.createElement("button");
+    button.type="button";button.textContent=tag;button.title=tag;
+    button.setAttribute("aria-pressed",String(tag===newLabel.value));
+    button.addEventListener("click",()=>{
+      if(newLabel.value===tag)return;
+      newLabel.value=tag;
+      for(const choice of annPresetList.querySelectorAll("button"))choice.setAttribute("aria-pressed",String(choice===button));
+      noteProject();
+    });
+    item.append(button);annPresetList.append(item);
+  }
+}
+function toggleAnnPresetEditor(open,focus=true){
+  if(open){
+    annPresetInput.value=annotationPresets.join("\n");
+    annPresetError.textContent="";
+  }
+  annPresetEditor.hidden=!open;
+  annPresetEdit.setAttribute("aria-expanded",String(open));
+  if(annBarPosition)placeAnnBar(annBarPosition);
+  if(focus)(open?annPresetInput:annPresetEdit).focus({preventScroll:true});
+}
+annPresetEdit.addEventListener("click",()=>toggleAnnPresetEditor(annPresetEditor.hidden));
+$("annPresetCancel").addEventListener("click",()=>toggleAnnPresetEditor(false));
+$("annPresetSave").addEventListener("click",()=>{
+  const presets=[...new Set(annPresetInput.value.split(/\r?\n/).map(tag=>tag.trim()).filter(Boolean))];
+  if(presets.length>40||presets.some(tag=>Array.from(tag).length>80)){
+    annPresetError.textContent="最多 40 个标签，每个不超过 80 个字符。";
+    annPresetInput.focus({preventScroll:true});return;
+  }
+  setAnnotationPresets(presets);
+  toggleAnnPresetEditor(false);
+  noteProject();
+});
 function placeAnnBar(position){
   if(editor.hidden)return;
   const room=annViewport.getBoundingClientRect(), box=annToolbar.getBoundingClientRect();
@@ -1619,8 +1691,18 @@ function panAnn(dx,dy){
   annView.x+=dx;annView.y+=dy;annView.fit=false;refreshAnnView();
 }
 function annCursor(){
-  annViewport.classList.toggle("pan",annSpace||annAlt||annHand.getAttribute("aria-pressed")==="true");
+  const pan=annDrag?annDrag.type==="pan":annSpace||annAlt||annHand.getAttribute("aria-pressed")==="true";
+  const direction=annDrag?.type==="resize"?annDrag.corner:null;
+  annViewport.classList.toggle("pan",pan);
   annViewport.classList.toggle("panning",annDrag?.type==="pan");
+  annViewport.classList.toggle("can-resize",annReady&&!pan&&!annShift&&!annDrag);
+  annViewport.classList.toggle("shift-draw",annShift&&!annDrag);
+  annViewport.classList.toggle("resizing-nwse",direction==="nw"||direction==="se");
+  annViewport.classList.toggle("resizing-nesw",direction==="ne"||direction==="sw");
+}
+function setAnnShift(value){
+  if(annShift===value)return;
+  annShift=value;annCursor();
 }
 const annLayoutObserver=new ResizeObserver(()=>{
   if(editor.hidden)return;
@@ -1637,7 +1719,7 @@ annLayoutObserver.observe(annViewport);
 annLayoutObserver.observe(annToolbar);
 annImage.addEventListener("load",()=>{
   if(!annotationRow||!annotationURL||annImage.getAttribute("href")!==annotationURL)return;
-  annReady=true;editor.classList.add("frame-cover");
+  annReady=true;editor.classList.add("frame-cover");annCursor();
 });
 annImage.addEventListener("error",()=>{
   if(annotationRow&&annotationURL)message("无法显示这张截帧；原图片仍在列表中。",true);
@@ -1668,7 +1750,7 @@ function openAnnotation(r,currentFrame=false){
   }
   if(switchBlocked())return;
   if(!v.paused)v.pause();
-  scrubbing=null;annotationRow=r;selectedBox=-1;annDrag=null;annView=null;annSpace=false;annAlt=false;annReady=false;
+  scrubbing=null;annotationRow=r;selectedBox=-1;annDrag=null;annView=null;annSpace=false;annAlt=false;annShift=false;annReady=false;
   r.removeButton.disabled=true;
   annHand.setAttribute("aria-pressed","false");annCursor();
   annotationURL=URL.createObjectURL(r.blob);
@@ -1832,10 +1914,10 @@ annViewport.addEventListener("pointerdown",e=>{
   }else{
     if(annotationRow.boxes.length>=100)return;
     selectedBox=-1;
-    const label=safeLabel(newLabel.value);
+    const label=annotationPresets.length?newLabel.value:safeLabel(newLabel.value);
     annDrag={type:"draw",id:e.pointerId,pt,label,preview:rectFrom(pt,pt,label)};
   }
-  annViewport.setPointerCapture(e.pointerId);repaintBoxes();
+  annViewport.setPointerCapture(e.pointerId);annCursor();repaintBoxes();
 });
 function moveAnnotation(e){
   if(!annDrag||annDrag.id!==e.pointerId||!annotationRow)return;
@@ -1866,12 +1948,14 @@ function moveAnnotation(e){
   }
   repaintBoxes();
 }
-annViewport.addEventListener("pointermove",moveAnnotation);
+annViewport.addEventListener("pointermove",e=>{
+  setAnnShift(e.shiftKey);moveAnnotation(e);
+});
 annViewport.addEventListener("pointerup",e=>{
   if(!annDrag||annDrag.id!==e.pointerId)return;
   moveAnnotation(e);
-  const completed=annDrag;annDrag=null;
-  if(completed.type==="pan"){annCursor();return;}
+  const completed=annDrag;annDrag=null;annCursor();
+  if(completed.type==="pan")return;
   if(completed.type==="draw"){
     const b=completed.preview;
     if(b.x2-b.x1>=2&&b.y2-b.y1>=2){
@@ -1909,11 +1993,13 @@ function clearAnnGrabs(){
 document.addEventListener("keyup",e=>{
   if(e.key==="Alt"&&annAlt){e.preventDefault();annAlt=false;annCursor();}
   if(e.code==="Space"&&annSpace){annSpace=false;annCursor();}
+  if(e.key==="Shift")setAnnShift(false);
 });
-window.addEventListener("blur",clearAnnGrabs);
+window.addEventListener("blur",()=>{setAnnShift(false);clearAnnGrabs();});
 imageBox.addEventListener("blur",clearAnnGrabs);
 function finishAnnotation(){
   if(!annotationRow)return;
+  if(!annPresetEditor.hidden)toggleAnnPresetEditor(false,false);
   closeAnnMenu(false);
   if(annDrag){
     const {id}=annDrag;cancelAnnDrag({pointerId:id});
@@ -1923,7 +2009,7 @@ function finishAnnotation(){
   if(annBarDrag){
     endAnnBarDrag({pointerId:annBarDrag.id});
   }
-  annDrag=null;annView=null;annReady=false;clearAnnGrabs();annCursor();annImage.removeAttribute("href");
+  annDrag=null;annView=null;annReady=false;setAnnShift(false);clearAnnGrabs();annCursor();annImage.removeAttribute("href");
   editor.classList.remove("frame-cover");
   if(annotationURL)URL.revokeObjectURL(annotationURL);
   annotationRow=null;annotationURL=null;editor.hidden=true;
@@ -2005,6 +2091,7 @@ document.addEventListener("keydown",e=>{
   if(desktopMode&&e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==="o"){
     e.preventDefault();openDesktopFolder();return;
   }
+  if(annotationRow&&e.key==="Shift")setAnnShift(true);
   if(annotationRow&&e.key==="Alt"&&!e.ctrlKey&&!e.metaKey&&!e.getModifierState("AltGraph")&&!editingText){
     e.preventDefault();annAlt=true;annCursor();return;
   }
@@ -2012,6 +2099,9 @@ document.addEventListener("keydown",e=>{
   const action=e.key.toLowerCase();
   if(annotationRow){
     if(e.key==="Escape"&&!annMenu.hidden){e.preventDefault();closeAnnMenu(true);return;}
+    if(e.key==="Escape"&&!annPresetEditor.hidden&&(annPresetEditor.contains(element)||element===annPresetEdit)){
+      e.preventDefault();toggleAnnPresetEditor(false);return;
+    }
     if(e.key==="Escape"||(action==="w"&&!editingText&&!e.repeat)){
       e.preventDefault();finishAnnotation();
     }else if(action==="f"&&!e.repeat&&!editingText){
