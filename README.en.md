@@ -4,7 +4,7 @@
 
 Pick useful frames from local video, draw boxes directly over a paused frame, and export **PNG images with LabelMe rectangle annotations**. Use it to turn aerial surveys, inspections, or other footage into a set of images for annotation. Your footage and projects stay on your computer.
 
-**[Download the v0.19 Windows x64 preview](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.19/video-frame-picker-v0.19-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.19)
+**[Download the v0.20 Windows x64 preview](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.20/video-frame-picker-v0.20-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.20)
 
 ![Fullscreen annotation with a rectangle on the paused frame and label and zoom controls in the corner](docs/images/fullscreen-annotation.webp)
 

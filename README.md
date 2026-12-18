@@ -4,7 +4,7 @@
 
 在本地视频中挑选值得标注的画面：暂停、截帧，直接在原画面上框选，再导出 **PNG 和 LabelMe 格式的矩形标注**。适合把航拍、巡检等长视频整理成图像数据集。素材和项目保存在本机，不上传。
 
-**[下载 v0.19 Windows x64 预览版](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.19/video-frame-picker-v0.19-windows-x64.zip)** · [发行说明与 SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.19)
+**[下载 v0.20 Windows x64 预览版](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.20/video-frame-picker-v0.20-windows-x64.zip)** · [发行说明与 SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.20)
 
 ![全屏框选：原地标注暂停画面，右上角保留标签和缩放工具](docs/images/fullscreen-annotation.webp)
 
