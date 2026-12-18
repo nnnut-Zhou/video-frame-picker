@@ -24,6 +24,9 @@ RUNTIME_REQUIRED = {
 }
 APP_FILES = {
     "README.md": "README.md",
+    "README.en.md": "README.en.md",
+    "docs/images/fullscreen-annotation.webp": "docs/images/fullscreen-annotation.webp",
+    "docs/images/fullscreen-playback.webp": "docs/images/fullscreen-playback.webp",
     "LICENSE": "VIDEO_FRAME_PICKER_LICENSE.txt",
     "DESKTOP_RUNTIME_NOTICE.md": "DESKTOP_RUNTIME_NOTICE.md",
     "package.json": "resources/app/package.json",
@@ -126,7 +129,7 @@ def build(runtime: Path, output: Path) -> None:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime", type=Path, help=f"official {ELECTRON_ARCHIVE}")
-    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.17-windows-x64.zip"))
+    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.19-windows-x64.zip"))
     args = parser.parse_args()
     try:
         build(args.runtime, args.output)

@@ -48,8 +48,16 @@ function source(s){
 }
 function validate(d){
   const bad=()=>{throw fail('项目格式不受支持或内容不完整，未修改原项目。');};
-  if(!exact(d,'version','prefix','newLabel','active','frames')||d.version!==1||!text(d.prefix,80)
+  const keys=['version','prefix','newLabel','active','frames'];
+  if(d&&Object.hasOwn(d,'annotationPresets'))keys.push('annotationPresets');
+  if(!exact(d,...keys)||d.version!==1||!text(d.prefix,80)
     ||!text(d.newLabel,80)||!Array.isArray(d.frames)||d.frames.length>240)bad();
+  if(Object.hasOwn(d,'annotationPresets')){
+    const presets=d.annotationPresets;
+    if(!Array.isArray(presets)||presets.length>40
+      ||presets.some(tag=>!text(tag,80)||!tag||tag!==tag.trim()||/[\r\n]/.test(tag))
+      ||new Set(presets).size!==presets.length)bad();
+  }
   const a=d.active;
   if(a!==null&&(!exact(a,'src','time')||!source(a.src)||!num(a.time,0,1e10)))bad();
   const seen=new Set();
