@@ -4,7 +4,7 @@
 
 Pick useful frames from local video, draw boxes directly over a paused frame, and export **PNG images with LabelMe rectangle annotations**. Use it to turn aerial surveys, inspections, or other footage into a set of images for annotation. Your footage and projects stay on your computer.
 
-**[Download the v0.19 Windows x64 preview](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.19/video-frame-picker-v0.19-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.19)
+**[Download the v0.21 Windows x64 release](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.21/video-frame-picker-v0.21-windows-x64.zip)** · [Release notes and SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.21)
 
 ![Fullscreen annotation with a rectangle on the paused frame and label and zoom controls in the corner](docs/images/fullscreen-annotation.webp)
 
@@ -12,12 +12,12 @@ Pick useful frames from local video, draw boxes directly over a paused frame, an
 
 ## Quick start
 
-1. Download the **Windows 10/11 x64** preview. **Extract the entire ZIP**, then run `VideoFramePicker/VideoFramePicker.exe`. No separate Python, Node.js, or browser installation is required. Do not move the executable out of its folder.
+1. Download the **Windows 10/11 x64** release. **Extract the entire ZIP**, then run `VideoFramePicker/VideoFramePicker.exe`. No separate Python, Node.js, or browser installation is required. Do not move the executable out of its folder.
 2. Click **Open folder (打开目录)** and choose a folder with videos. The app lists videos in subfolders too and restores an existing project for that folder if it can.
 3. Press Space to pause and use `A` / `D` to find the right frame. Press `S` to capture it and enter annotation mode. Enter a label, drag a rectangle, and press `W` to finish. Capturing the same recognized frame opens the existing capture instead of adding a duplicate.
 4. If you only need to resume later, wait for **Project saved (项目：已保存)** before closing. To hand the images off to a labeling or training workflow, choose **Save all as ZIP (全部保存为 ZIP)**.
 
-This preview is unsigned. Check the ZIP against the SHA-256 on the release page and follow your system's security policy. The core workflow was tested in Electron on Linux; **this version was not retested on a Windows machine**.
+This app is unsigned. Check the ZIP against the SHA-256 on the release page and follow your system's security policy. Windows automation verified that 120 unannotated frames were saved to disk. The native Save As dialog has not been tested on the user's PC.
 
 ## Controls
 
