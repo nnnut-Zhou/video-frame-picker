@@ -34,6 +34,7 @@ APP_FILES = {
     "desktop/main.cjs": "resources/app/desktop/main.cjs",
     "desktop/preload.cjs": "resources/app/desktop/preload.cjs",
     "desktop/backend.cjs": "resources/app/desktop/backend.cjs",
+    "desktop/zip-export.cjs": "resources/app/desktop/zip-export.cjs",
     "desktop/icon.png": "resources/app/desktop/icon.png",
 }
 
