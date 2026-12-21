@@ -34,6 +34,7 @@ APP_FILES = {
     "desktop/main.cjs": "resources/app/desktop/main.cjs",
     "desktop/preload.cjs": "resources/app/desktop/preload.cjs",
     "desktop/backend.cjs": "resources/app/desktop/backend.cjs",
+    "desktop/zip-export.cjs": "resources/app/desktop/zip-export.cjs",
     "desktop/icon.png": "resources/app/desktop/icon.png",
 }
 
@@ -129,7 +130,7 @@ def build(runtime: Path, output: Path) -> None:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime", type=Path, help=f"official {ELECTRON_ARCHIVE}")
-    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.19-windows-x64.zip"))
+    parser.add_argument("-o", "--output", type=Path, default=Path("video-frame-picker-v0.21-windows-x64.zip"))
     args = parser.parse_args()
     try:
         build(args.runtime, args.output)

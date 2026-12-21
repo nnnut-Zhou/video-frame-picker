@@ -1539,6 +1539,25 @@ async function zip(entries){
   d.setUint32(12,csize,true);d.setUint32(16,pos,true);
   return new Blob([...files,...central,end],{type:"application/zip"});
 }
+async function writeDesktopZip(blob,name){
+  const unpack=response=>{
+    if(!response?.ok)throw new Error(response?.message||"保存 ZIP 失败，请重试。");
+    return response.value;
+  };
+  const token=unpack(await desktop.startZipExport(name,blob.size));
+  if(!token)return null;
+  try{
+    const chunk=4*1024*1024;
+    for(let start=0;start<blob.size;start+=chunk){
+      const data=new Uint8Array(await blob.slice(start,start+chunk).arrayBuffer());
+      unpack(await desktop.appendZipExport(token,data));
+    }
+    return unpack(await desktop.finishZipExport(token));
+  }catch(e){
+    try{await desktop.abortZipExport(token);}catch{}
+    throw e;
+  }
+}
 async function exportAll(){
   if(el.download.disabled)return;
   exporting=true;ui();
@@ -1549,8 +1568,18 @@ async function exportAll(){
     return [png,{blob:json,name:final[i].replace(/\.png$/i,".json")}];
   }), name=normalizeZipName(el.prefix.value.trim()||(new Set(rows.map(r=>r.sourcePath)).size===1?rows[0].stem:""));
   message("正在准备 "+rows.length+" 张图片的 ZIP…");
-  try{doDownload(await zip(entries),name);message("已发起下载："+name);}
-  catch(e){message("未能打包图片："+e.message,true);}
+  try{
+    const archive=await zip(entries);
+    if(desktop){
+      message("请选择 ZIP 的保存位置…");
+      const saved=await writeDesktopZip(archive,name);
+      message(saved?"已保存 ZIP："+saved:"已取消保存 ZIP。");
+    }else{
+      doDownload(archive,name);
+      message("已请求浏览器下载："+name+"。请在浏览器下载列表确认。");
+    }
+  }
+  catch(e){message("未能保存 ZIP："+e.message,true);}
   finally{exporting=false;ui();}
 }
 const editor=$("annotator"), imageBox=$("annotationCanvas"), annImage=$("annotationImage"), annBoxes=$("annotationBoxes"), annList=$("annotationList"), newLabel=$("newLabel");

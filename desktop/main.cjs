@@ -6,6 +6,7 @@ const path = require('node:path');
 const { Readable } = require('node:stream');
 const { randomUUID } = require('node:crypto');
 const { openWorkspace } = require('./backend.cjs');
+const { createZipExport } = require('./zip-export.cjs');
 
 const SCHEME = 'vfp';
 const APP_URL = 'vfp://app/';
@@ -120,7 +121,18 @@ function installProtocol(ses) {
     }
   });
 }
+const zipExport = createZipExport({ choose: async (name) => {
+  const owner = win;
+  const result = await dialog.showSaveDialog(owner,{
+    title:'保存导出 ZIP', buttonLabel:'保存', defaultPath:name, filters:[{name:'ZIP 压缩包',extensions:['zip']}]
+  });
+  return result.canceled || owner!==win || owner.isDestroyed() ? null : (result.filePath||null);
+}});
 function installIPC() {
+  send('vfp:zip-start', (name,size) => zipExport.start(name,size));
+  send('vfp:zip-append', (token,chunk) => zipExport.append(token,chunk));
+  send('vfp:zip-finish', token => zipExport.finish(token));
+  send('vfp:zip-abort', token => zipExport.abort(token));
   send('vfp:choose', async () => {
     if (choosing) return null;
     choosing = true;
@@ -236,7 +248,7 @@ function newWindow() {
       if(response===1){closing=true;winInstance.destroy();}
     }).finally(()=>{closePrompt=false;});
   });
-  winInstance.on('closed',()=>{if(win===winInstance){win=null;dirty=false;workspace=null;workspaceId='';}});
+  winInstance.on('closed',()=>{if(win===winInstance){void zipExport.abort();win=null;dirty=false;workspace=null;workspaceId='';}});
   winInstance.loadURL(APP_URL);
 }
 if (!app.requestSingleInstanceLock()) app.quit();

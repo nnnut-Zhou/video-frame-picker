@@ -4,7 +4,7 @@
 
 在本地视频中挑选值得标注的画面：暂停、截帧，直接在原画面上框选，再导出 **PNG 和 LabelMe 格式的矩形标注**。适合把航拍、巡检等长视频整理成图像数据集。素材和项目保存在本机，不上传。
 
-**[下载 v0.19 Windows x64 预览版](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.19/video-frame-picker-v0.19-windows-x64.zip)** · [发行说明与 SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.19)
+**[下载 v0.21 Windows x64 版](https://github.com/nnnut-Zhou/video-frame-picker/releases/download/v0.21/video-frame-picker-v0.21-windows-x64.zip)** · [发行说明与 SHA-256](https://github.com/nnnut-Zhou/video-frame-picker/releases/tag/v0.21)
 
 ![全屏框选：原地标注暂停画面，右上角保留标签和缩放工具](docs/images/fullscreen-annotation.webp)
 
@@ -12,12 +12,12 @@
 
 ## 快速开始
 
-1. 下载 **Windows 10/11 x64** 预览版，**完整解压** ZIP，双击 `VideoFramePicker/VideoFramePicker.exe`。无需另装 Python、Node.js 或浏览器；不要只复制 exe。
+1. 下载 **Windows 10/11 x64** 版，**完整解压** ZIP，双击 `VideoFramePicker/VideoFramePicker.exe`。无需另装 Python、Node.js 或浏览器；不要只复制 exe。
 2. 点 **打开目录**，选择包含视频的素材目录。应用会列出目录及子目录中的视频，并尝试恢复同目录下已有的项目。
 3. 用空格暂停、用 `A` / `D` 找到画面。按 `S` 截帧并进入原位标注，输入标签后拖出矩形；按 `W` 完成。对同一已识别画面再次截帧会打开已有截图，不新增一张。
 4. 要下次接着做，等 **项目：已保存** 后关闭即可。要把图片交给标注或训练流程，点 **全部保存为 ZIP**。
 
-预览版程序未独立签名。下载后可对照发行页校验 ZIP；若系统策略拦截，请遵守安全提示。应用核心流程已在 Linux Electron 验证，**这版未在 Windows 实机复测**。
+程序未独立签名。下载后可对照发行页校验 ZIP；若系统策略拦截，请遵守安全提示。Windows 自动化已核验 120 张无标注帧保存到磁盘；尚未在用户实机复测原生另存为窗口。
 
 ## 常用操作
 
